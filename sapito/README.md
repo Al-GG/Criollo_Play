@@ -1,0 +1,62 @@
+# Sapito · Criollo Play 🐸
+
+Segundo juego de [**Criollo Play**](../README.md): **el juego de la rana** (o del sapo), clásico de las fondas y ramadas. En una mesa de madera con agujeros y una rana de bronce con la boca abierta, tienes 10 tejos para sumar la mayor cantidad de puntos.
+
+**Jugar en línea:** https://al-gg.github.io/Criollo_Play/sapito/
+
+## Puntaje
+
+| Dónde entra el tejo | Puntos |
+|---|---|
+| 🐸 Boca de la rana | 50 |
+| Molino (delante de la rana, con aspas que giran) | 25 |
+| Puentes (esquinas delanteras) | 10 |
+| Agujeros (los otros cinco) | 5 |
+| Queda en la mesa o cae al suelo | 0 |
+
+Cada partida tiene 10 tejos. Al terminar, escribes tu nombre y entras al ranking.
+
+## Controles
+
+| Acción | PC | Celular |
+|---|---|---|
+| Cargar fuerza y lanzar | Mantener `ESPACIO` o el click, y soltar | Mantener **Lanzar** y soltar |
+| Apuntar | `A` `D` o flechas | botones ◀ ▶ |
+| Cambiar cámara | `C` | 🎥 |
+| Nueva partida | `R` | ↻ |
+| Mejores puntajes | `T` | 🏆 |
+
+Mientras mantienes, la barra de fuerza sube y baja: el truco es soltar en el momento justo.
+
+## Física
+
+El tejo se lanza en globo y tiene física de verdad:
+- Puede **entrar a la boca** de la rana o **rebotar** en su cabeza.
+- Las **barandas** de los costados y de atrás lo hacen rebotar, así que un tiro largo puede volver a la mesa.
+- Las **aspas del molino** giran y lo pueden desviar.
+- Los **puentes** tapan la parte de atrás de su agujero.
+- Al caer en la madera, **pega seco y desliza**: puede resbalar hasta un agujero o caerse por el borde.
+- Cuando **choca** con algo (la rana, una baranda, un aspa, el borde) sale **dando vueltas**. Si cae a la madera **de canto**, rebota de lado hacia la punta que tocó primero.
+
+Cada tiro tiene un pequeño error al azar, como el pulso de una persona.
+
+## Estructura del código
+
+```
+index.html        HUD, barra de fuerza, botones y cargador de scripts
+css/estilos.css   estilos
+img/sapito.svg    ícono
+js/
+  lib/three.js    three.js (copia local)
+  escena.js       render, cámaras, luces, cancha y ramada de fonda
+  mesa.js         mesa con agujeros, rana, molino y puentes (medidas reales)
+  tejo.js         lanzamiento y física del tejo
+  controles.js    apuntar, cargar fuerza, botones táctiles
+  puntajes.js     partida de 10 tejos y ranking (habla con el backend)
+  main.js         ciclo principal y HUD
+```
+
+## Cómo ejecutarlo
+
+- **Solo el juego:** doble click en `index.html`. Los récords quedan en el navegador.
+- **Con ranking:** inicia el backend de Criollo Play (`../servidor/iniciar.bat`) y abre http://localhost:3000/sapito/.

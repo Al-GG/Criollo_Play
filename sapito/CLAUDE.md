@@ -1,0 +1,36 @@
+# Sapito (juego de la rana)
+
+Juego 2 de **Criollo Play** (ver `../CLAUDE.md` para las reglas generales y el backend). Las rutas de este archivo son relativas a `sapito/`.
+Es un juego 3D con three.js (copia local en `js/lib/three.js`, sin build ni npm) y funciona sin internet. El título de la ventana es "Sapito · Criollo Play", con el logo de Criollo Play (`#brand`, que enlaza a la portada `../`).
+
+## Estructura
+- `index.html`: HUD, barra de fuerza, botones, panel de fin de partida y el cargador de scripts.
+- `js/*.js` son **scripts clásicos (no módulos)** que comparten variables globales. El orden de carga importa:
+  `lib/three.js` → `escena` (render, cámaras, luces, cancha, ramada de fonda) → `mesa` (medidas, agujeros, rana, molino, puentes) → `tejo` (lanzamiento y física) → `controles` (apuntar, cargar fuerza, táctil) → `puntajes` (partida de 10 tejos y ranking) → `main` (ciclo `loop()`).
+- `css/estilos.css`: estilos. `img/sapito.svg`: ícono de la pestaña.
+- No declarar globales con nombres reservados del navegador (`top`, `name`, `status`, etc.) ni repetir nombres entre archivos.
+
+## Reglas de juego (las tradicionales)
+- Mesa (`MESA`): cajón de 55 × 55 cm a 85 cm de altura, a 3,25 m de la raya de lanzamiento (`RAYA_Z`). Tiene barandas bajas a los costados (8 cm) y atrás (10 cm), con el frente abierto (`WALLS`): el tejo rebota en ellas. Tiene 9 lugares (`HOLES` + la rana):
+  - Rana al centro (boca `MOUTH`): **50** puntos.
+  - Molino delante de la rana: **25** puntos.
+  - Dos puentes en las esquinas delanteras: **10** puntos.
+  - Cinco agujeros (a los lados y atrás): **5** puntos.
+- La partida es de **10 tejos** (`TEJOS_POR_PARTIDA`). El puntaje es la suma (`roundPoints`; **debe ser igual** a `JUEGOS.sapito.puntaje` en `../servidor/servidor.js`). El tejo que queda en la mesa o en el suelo vale 0.
+
+## Controles
+- Mantener ESPACIO, el click o el botón "Lanzar" carga la fuerza: la barra sube y baja (`POWER_RATE`). Al soltar, se lanza.
+- A/D, flechas o ◀ ▶ apuntan con rampa suave (`AIM_RAMP`), hasta ±6° (`AIM_MAX`). Después de cada tiro la puntería vuelve sola y suave al centro (`AIM_RETURN`, ~1 s); si el jugador apunta mientras vuelve, deja de volver. La barra de puntería (`#aimBar`) se llena desde el centro hacia ese lado, con un degradado de verde a rojo según qué tan lejos se apunta (igual que la de fuerza). En el suelo hay además una línea que muestra solo la dirección, no dónde cae.
+- C cambia de cámara (`CAMS`: jugador / mesa), R empieza una nueva partida y T abre los puntajes.
+
+## Física del tejo (`js/tejo.js`)
+- Sale de la mano (`RELEASE`) en globo a 34° (`ELEV`), con velocidad entre `V_MIN` y `V_MAX` según la fuerza. La mesa queda más o menos entre el 41% y el 63% de la barra. Cada tiro tiene un pequeño error al azar (`ERR_POWER`, `ERR_YAW`).
+- Se simula con 10 pasos por cuadro. El tejo entra a la boca si cruza el plano de la boca dentro de la elipse. Rebota en la cabeza y el cuerpo de la rana (`FROG_SPHERES`), en las aspas del molino (que giran: `molinoAngle`), en el tablero de los puentes (que tapa la parte de atrás del agujero), en las barandas (`collideWalls`: cajas, rebote `WALL_E`; si queda sobre el borde se ladea y cae) y en los costados del cajón. Tope de seguridad: ningún tejo se mueve más de 8 s.
+- Al caer en la cubierta: si está dentro de un agujero, entra; si no, pega seco (pierde el 70% de la velocidad horizontal) y desliza con roce (`SURF_MU`). Deslizando también puede entrar a un agujero o caerse por el borde.
+- Giro (`tj.q` orientación, `tj.w` velocidad de giro): cada choque llama `kickSpin` (eje = normal del choque × velocidad, fuerza `SPIN_HIT`, tope `SPIN_MAX`). Si cae a la madera ladeado más de `EDGE_TILT` (25°), cae de canto: rebota de lado hacia la punta baja y se endereza un poco. Apoyado se asienta hasta quedar plano. Al caerse por el borde de la mesa se va de punta.
+- Al terminar, cada tejo llama `onTejoDone(tj)` con `tj.result`: `rana`, `molino`, `puente`, `agujero`, `mesa` o `suelo`.
+
+## Probar
+- Doble click en `index.html`. Para jugar con ranking: `../servidor/iniciar.bat` y abrir `http://localhost:3000/sapito/`.
+- Prueba de física (Claude): en una copia, anular `requestAnimationFrame`, fijar `Math.random = () => 0.5`, lanzar con `launchTejo(fuerza, punteria)` y avanzar con `stepTejos(1/120, 10)` hasta que termine. Así se puede barrer una grilla de tiros.
+- Para ver la escena: `preserveDrawingBuffer: true` en `js/escena.js` y volcar `renderer.domElement.toDataURL()` a un `<img>`.

@@ -82,6 +82,17 @@ test('validación: rechaza datos fuera de rango, nombres raros y juegos desconoc
   assert.equal((await enviar('esto no es JSON')).status, 400);
 });
 
+test('sapito: puntaje por tejo (2 ranas, 1 molino, 3 puentes, 2 agujeros = 165) y máximo 10 tejos', async () => {
+  const sapo = (extra) => ({ juego: 'sapito', nombre: 'Rana', rana: 2, molino: 1, puente: 3, agujero: 2, ...extra });
+  const res = await enviar(sapo());
+  assert.equal(res.status, 201);
+  assert.equal((await res.json()).puntaje, 165);
+  assert.equal((await enviar(sapo({ agujero: 5 }))).status, 400);   // 11 tejos
+  assert.equal((await enviar(sapo({ rana: -1 }))).status, 400);
+  const r = await (await fetch(BASE + '/api/puntajes?juego=sapito')).json();
+  assert.equal(r.puntajes[0].rana, 2);
+});
+
 test('límite: no deja enviar dos veces seguidas desde la misma IP', async () => {
   assert.equal((await enviar(partida(), '10.9.9.9')).status, 201);
   assert.equal((await enviar(partida(), '10.9.9.9')).status, 429);

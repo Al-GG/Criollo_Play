@@ -32,7 +32,18 @@ const JUEGOS = {
     },
     puntaje: d => Math.max(0, d.comisiones * 100 + Math.floor(d.alturaMax) * 2 - d.cortes * 25),
   },
-  // Aquí se agregan los otros dos juegos de Criollo Play.
+  sapito: {
+    nombre: 'Sapito',
+    campos: {   // cuántos de los 10 tejos de la partida entraron en cada lugar
+      rana:    { min: 0, max: 10, entero: true },
+      molino:  { min: 0, max: 10, entero: true },
+      puente:  { min: 0, max: 10, entero: true },
+      agujero: { min: 0, max: 10, entero: true },
+    },
+    validar: d => d.rana + d.molino + d.puente + d.agujero <= 10 ? null : 'No caben más de 10 tejos en una partida',
+    puntaje: d => d.rana * 50 + d.molino * 25 + d.puente * 10 + d.agujero * 5,
+  },
+  // Aquí se agrega el tercer juego de Criollo Play.
 };
 
 // ---------- Base de datos ----------
@@ -74,7 +85,8 @@ function validarDatos(juego, cuerpo) {
     if (v < regla.min || v > regla.max) return `"${campo}" fuera de rango (${regla.min} a ${regla.max})`;
     datos[campo] = v;
   }
-  return datos;
+  const error = juego.validar && juego.validar(datos);   // reglas que cruzan varios campos
+  return error || datos;
 }
 
 // Límite simple de envíos por IP (en memoria)

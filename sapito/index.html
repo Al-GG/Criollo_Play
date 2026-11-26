@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Sapito · Criollo Play</title>
+<link rel="icon" type="image/svg+xml" href="img/sapito.svg">
+<link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<div id="hud">
+  <span>📍 Fonda · Juego de la rana</span><br>
+  Tejos: <span id="tejos" class="tejos"></span> <b id="tejosN">10</b><br>
+  Puntaje: <b id="pts">0</b><br>
+  <span id="counts" class="counts"></span>
+</div>
+<!-- Marca de la plataforma -->
+<a id="brand" href="../" title="Volver a Criollo Play"><img src="../volantines/img/volantin.svg" alt=""><span>Criollo <b>Play</b></span></a>
+<div id="power" title="Fuerza"><i id="powerFill"></i><span>Fuerza</span></div>
+<!-- Puntería: se llena desde el centro hacia el lado al que apuntas -->
+<div id="aimBar" title="Puntería"><i id="aimFill"></i><b id="aimMark"></b><span>◀ Puntería ▶</span></div>
+<div id="toast"></div>
+<div id="msg"></div>
+<div id="touch">
+  <div class="tgroup left">
+    <button class="arrow" data-key="KeyA" aria-label="Apuntar a la izquierda">◀</button>
+    <button class="arrow" data-key="KeyD" aria-label="Apuntar a la derecha">▶</button>
+  </div>
+  <div class="tgroup right">
+    <button class="big" data-key="Space">Lanzar</button>
+  </div>
+</div>
+<button id="btnRank" class="top" aria-label="Mejores puntajes" title="Mejores puntajes (T)">🏆<i id="rankDot"></i></button>
+<button id="btnCam" class="top" aria-label="Cambiar cámara" title="Cambiar cámara (C)">🎥</button>
+<button id="btnReset" class="top" aria-label="Nueva partida" title="Nueva partida (R)">↻</button>
+<div id="help">
+  <b>ESPACIO / click</b> mantener para cargar, soltar para lanzar &nbsp;·&nbsp; <b>A D / ← →</b> apuntar &nbsp;·&nbsp; <b>C</b> cámara &nbsp;·&nbsp; <b>R</b> nueva partida &nbsp;·&nbsp; <b>T</b> puntajes
+  <br>10 tejos por partida: Rana 50 · Molino 25 · Puente 10 · Agujeros 5
+</div>
+<!-- Fin de la partida y ranking de puntajes máximos (js/puntajes.js) -->
+<div id="fin" hidden>
+  <div class="box">
+    <h2 id="finTitle">🏆 Mejores puntajes</h2>
+    <div id="finResult" hidden>
+      <div class="points"><span id="finPoints">0</span> puntos</div>
+      <div id="finDetail" class="detail"></div>
+    </div>
+    <form id="finForm" hidden>
+      <input id="finName" maxlength="16" placeholder="Tu nombre" autocomplete="nickname" enterkeyhint="send">
+      <button id="finSave" type="submit">Guardar</button>
+    </form>
+    <p id="finStatus"></p>
+    <h3>Ranking <small id="finWhere"></small></h3>
+    <ol id="finList"></ol>
+    <button id="finAgain" class="wide" hidden>Jugar otra vez</button>
+    <button id="finClose" class="link">Cerrar</button>
+  </div>
+</div>
+
+<!--
+  Carga del juego: primero three.js (copia local en js/lib, así funciona sin internet) y después los scripts de js/ en orden.
+  Son scripts clásicos (no módulos) para que el juego se pueda abrir con doble click, sin servidor.
+  Comparten sus variables globales, así que el ORDEN importa: cada archivo puede usar lo de los anteriores.
+-->
+<script>
+(function () {
+  const ARCHIVOS = [
+    'js/lib/three.js',
+    'js/escena.js', 'js/mesa.js', 'js/tejo.js', 'js/controles.js', 'js/puntajes.js', 'js/main.js',
+  ];
+  let i = 0;
+  function siguiente() {
+    if (i >= ARCHIVOS.length) return;
+    const s = document.createElement('script');
+    s.src = ARCHIVOS[i++];
+    s.onload = siguiente;
+    s.onerror = () => { document.getElementById('msg').innerHTML = 'No se pudo cargar el juego<small>Falta el archivo ' + s.src.split('/').slice(-2).join('/') + '</small>'; };
+    document.body.appendChild(s);
+  }
+  siguiente();
+})();
+</script>
+</body>
+</html>

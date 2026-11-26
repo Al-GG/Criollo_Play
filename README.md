@@ -9,7 +9,7 @@ Plataforma de **juegos tradicionales chilenos** para jugar en el navegador, en P
 | Juego | Estado | Descripción |
 |---|---|---|
 | 🪁 [Volantines](volantines/README.md) | Listo: [jugar](https://al-gg.github.io/Criollo_Play/volantines/) | 3D: eleva tu volantín, cruza hilos y comisiona a los rivales. Tiene multijugador y ranking. |
-| 🐸 Sapito | En desarrollo | El juego del sapo: lanza las fichas y embócalas. |
+| 🐸 [Sapito](sapito/README.md) | Listo: [jugar](https://al-gg.github.io/Criollo_Play/sapito/) | 3D: el juego de la rana. Lanza 10 tejos y embócale a la boca de la rana, al molino, a los puentes o a los agujeros. Tiene ranking. |
 | ❔ Juego 3 | Próximamente | |
 
 ## Backend de puntajes
@@ -30,7 +30,7 @@ En GitHub Pages no hay backend: los juegos funcionan igual, pero los récords se
 ```
 index.html      portada de Criollo Play
 volantines/     juego 1 (three.js)
-sapito/         juego 2 (en desarrollo)
+sapito/         juego 2 (three.js)
 servidor/       backend de puntajes compartido (Node.js + SQLite)
 ```
 
