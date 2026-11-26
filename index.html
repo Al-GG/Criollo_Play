@@ -11,6 +11,7 @@
 <div id="hud">
   <span id="place"></span><br>
   <span id="net" hidden></span><br>
+  ⏱ <b id="roundTime">3:00</b> · Puntaje: <b id="roundPts">0</b><br>
   Altura: <b id="alt">0</b> m<br>
   Máxima: <span id="max">0</span> m<br>
   Hilo: <span id="len">0</span> m &nbsp;<span class="bar"><i id="hpBar"></i></span><br>
@@ -49,11 +50,31 @@
   <small>Puedes cambiarlo después con la tecla V (o el botón 🪁)</small>
 </div>
 <div id="help">
-  <b>ESPACIO / click</b> tirar &nbsp;·&nbsp; <b>A D / ← →</b> dirigir &nbsp;·&nbsp; <b>S / ↓</b> dar hilo &nbsp;·&nbsp; <b>R</b> reiniciar &nbsp;·&nbsp; <b>E</b> cambiar escenario &nbsp;·&nbsp; <b>V</b> cambiar volantín &nbsp;·&nbsp; <b>M</b> jugar con amigos
-  <br>Cruza tu hilo con el de un rival y serrucha (tira o da hilo) para comisionarlo
+  <b>ESPACIO / click</b> tirar &nbsp;·&nbsp; <b>A D / ← →</b> dirigir &nbsp;·&nbsp; <b>S / ↓</b> dar hilo &nbsp;·&nbsp; <b>R</b> reiniciar &nbsp;·&nbsp; <b>E</b> cambiar escenario &nbsp;·&nbsp; <b>V</b> cambiar volantín &nbsp;·&nbsp; <b>M</b> jugar con amigos &nbsp;·&nbsp; <b>T</b> puntajes
+  <br>Partidas de 3 minutos: cruza tu hilo con el de un rival y serrucha (tira o da hilo) para comisionarlo
 </div>
 <div id="msg">¡Tira para elevar el volantín!<small>Mantén ESPACIO o el click</small></div>
 <button id="btnNet" aria-label="Jugar con amigos" title="Jugar con amigos (M)">👥</button>
+<button id="btnRank" aria-label="Mejores puntajes" title="Mejores puntajes (T)">🏆<i id="rankDot"></i></button>
+<!-- Fin de la partida y ranking de puntajes máximos (js/puntajes.js) -->
+<div id="fin" hidden>
+  <div class="box">
+    <h2 id="finTitle">🏆 Mejores puntajes</h2>
+    <div id="finResult" hidden>
+      <div class="points"><span id="finPoints">0</span> puntos</div>
+      <div id="finDetail" class="detail"></div>
+    </div>
+    <form id="finForm" hidden>
+      <input id="finName" maxlength="16" placeholder="Tu nombre" autocomplete="nickname" enterkeyhint="send">
+      <button id="finSave" type="submit">Guardar</button>
+    </form>
+    <p id="finStatus"></p>
+    <h3>Ranking <small id="finWhere"></small></h3>
+    <ol id="finList"></ol>
+    <button id="finAgain" class="wide" hidden>Jugar otra vez</button>
+    <button id="finClose" class="link">Cerrar</button>
+  </div>
+</div>
 <div id="lobby" hidden>
   <div class="box">
     <h2>Jugar con amigos</h2>
@@ -84,7 +105,7 @@
   const ARCHIVOS = [
     'js/lib/three.js',
     'js/base.js', 'js/rivales.js', 'js/escenarios.js', 'js/personaje.js', 'js/volantin.js',
-    'js/estado.js', 'js/viento.js', 'js/controles.js', 'js/comision.js', 'js/red.js', 'js/main.js',
+    'js/estado.js', 'js/viento.js', 'js/controles.js', 'js/comision.js', 'js/red.js', 'js/puntajes.js', 'js/main.js',
   ];
   let i = 0;
   function siguiente() {

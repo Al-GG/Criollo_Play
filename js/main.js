@@ -203,6 +203,9 @@ function updateVisuals(dt) {
   el('windNext').textContent = Math.max(0, Math.ceil(windChangeAt - time));
   el('score').textContent = score;
   el('lost').textContent = lost;
+  el('roundTime').textContent = fmtTime(round.left);
+  el('roundTime').classList.toggle('hurry', started && round.left <= 15);
+  el('roundPts').textContent = roundPoints(round.over ? round.result : roundData());
   const climbing = rivals.filter(r => r.state === 'flying' && !r.ready).length;
   const threats = flyers.filter(r => r !== player && r.mode === 'attack');
   el('threat').textContent = threats.length ? `⚠️ Te ataca: ${threats.map(r => r.name).join(' y ')}`
@@ -224,12 +227,14 @@ function loop() {
   const frame = Math.min(clock.getDelta(), 0.05);
 
   // Entradas del jugador
-  const pulling = !pickerOpen && !lobbyOpen && (keys.Space || mouseDown);
+  const blocked = pickerOpen || lobbyOpen || rankOpen;   // con una ventana abierta no se maneja el volantín
+  const pulling = !blocked && (keys.Space || mouseDown);
   if (pulling && !started) { started = true; player.armed = true; showMsg(''); }
   player.pullT = pulling && player.state === 'flying' ? 1 : 0;
-  player.releaseT = (keys.KeyS || keys.ArrowDown) && player.state === 'flying' ? 1 : 0;
+  player.releaseT = !blocked && (keys.KeyS || keys.ArrowDown) && player.state === 'flying' ? 1 : 0;
   player.steerT = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
-  if (player.state !== 'flying') player.steerT = 0;
+  if (blocked || player.state !== 'flying') player.steerT = 0;
+  updateRound(frame);
 
   // Rivales de la computadora (solo en el juego del anfitrión o de un jugador)
   rivals.forEach(r => aiThink(r, frame));

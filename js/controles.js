@@ -10,9 +10,9 @@ addEventListener('keydown', e => {
   keys[e.code] = true;
   if (e.code === 'Space') e.preventDefault();
   if (e.code === 'KeyR') { resetFlyer(player); showMsg(''); }
-  if (e.code === 'KeyM') openLobby();
+  if (e.code === 'KeyM' && !rankOpen) openLobby();
   if (e.code === 'KeyE') nextBiome();
-  if (e.code === 'KeyV' && PLAYER_CAN_PICK) openPicker();
+  if (e.code === 'KeyV' && PLAYER_CAN_PICK && !rankOpen) openPicker();
   if (pickerOpen && /^Digit[1-9]$/.test(e.code)) {
     const key = KITE_KEYS[+e.code.slice(5) - 1];
     if (key) choosePlayerKite(key);

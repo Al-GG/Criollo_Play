@@ -1,0 +1,13 @@
+{
+  "name": "criollo-play-servidor",
+  "version": "1.0.0",
+  "description": "Backend de Criollo Play: puntajes máximos con Node.js y SQLite (sin dependencias)",
+  "main": "servidor.js",
+  "private": true,
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node servidor.js",
+    "prueba": "node prueba.js",
+    "admin": "node admin.js"
+  }
+}

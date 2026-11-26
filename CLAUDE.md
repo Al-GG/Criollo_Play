@@ -6,16 +6,17 @@ Es el primer juego de **Criollo Play** (plataforma de 3 juegos criollos, trabajo
 ## Estructura
 - `index.html`: HUD, botones y el cargador. El cargador trae `js/lib/three.js` (deja `window.THREE`) y luego los scripts de `js/` **en orden**.
 - `js/*.js` son **scripts clásicos (no módulos)** que comparten variables globales; así el juego se abre con doble click, sin servidor. El orden de carga importa: un archivo solo puede usar al cargar lo definido en archivos anteriores (en tiempo de juego todo está disponible).
-- Orden: `base` (atajos) → `rivales` (personalidades, grupo, IA) → `escenarios` (renderer, biomas, cielo, terreno, ambiente) → `personaje` → `volantin` (tipos, forma, física, giros) → `estado` (variables compartidas, crea jugador y rivales) → `viento` → `controles` (teclado/táctil, selector) → `comision` (cruce de hilos, cola, hilo) → `red` (multijugador) → `main` (dibujo por cuadro y ciclo `loop()`).
+- Orden: `base` (atajos) → `rivales` (personalidades, grupo, IA) → `escenarios` (renderer, biomas, cielo, terreno, ambiente) → `personaje` → `volantin` (tipos, forma, física, giros) → `estado` (variables compartidas, crea jugador y rivales) → `viento` → `controles` (teclado/táctil, selector) → `comision` (cruce de hilos, cola, hilo) → `red` (multijugador) → `puntajes` (partida de 3 min y ranking) → `main` (dibujo por cuadro y ciclo `loop()`).
 - `css/estilos.css`: estilos.
 - `img/volantin.svg`: volantín dieciochero, ícono de la pestaña y logo de Criollo Play.
+- `servidor/`: backend de puntajes de Criollo Play (Node.js 22.13+, `node:http` + `node:sqlite`, **sin dependencias npm**). `npm start` (puerto 3000) sirve la API y también los archivos del juego; `npm run prueba` corre las pruebas (`node:test`); `admin.bat` / `npm run admin` abre un menú para ver y borrar puntajes. Es local: se entra desde el PC y la misma red Wi-Fi, y desde internet solo con un túnel. Ver `servidor/README.md`.
 - No declarar globales con nombres reservados del navegador (`top`, `name`, `status`, etc.) ni repetir nombres entre archivos.
 
 ## Reglas
 - Textos del juego y comentarios en español (chileno).
 - Controles siempre suaves: toda entrada (tirar, dar hilo, dirigir) usa rampa gradual, nunca valores bruscos.
 - Debe funcionar en PC (teclado/mouse) y celular (botones táctiles, solo visibles en pantallas táctiles).
-- Mantener todo simple: sin frameworks. three.js va en `js/lib/three.js` (r160 convertido a script clásico que deja `window.THREE`; no editar a mano). PeerJS se carga por CDN solo al usar el multijugador.
+- Mantener todo simple: sin frameworks. three.js va en `js/lib/three.js` (r160 convertido a script clásico que deja `window.THREE`; no editar a mano). PeerJS se carga por CDN solo al usar el multijugador. El backend no usa paquetes de npm.
 
 ## Mecánicas actuales
 - Física del volantín: arrastre + sustentación según el viento relativo; el hilo es una restricción de largo.
@@ -27,10 +28,12 @@ Es el primer juego de **Criollo Play** (plataforma de 3 juegos criollos, trabajo
 - Rivales: primero suben a 30-40 m y luego juegan según su personalidad (`STYLES`: rápido, pícaro, defensivo). Siempre elevan los 3; al azar 1 o 2 (máx. `MAX_ATTACKERS`) van a tu altura a atacarte.
 - Tipos de volantín (`KITE_TYPES`): ñecla, volantín, chonchón, pavo; cada uno con su física, resistencia de hilo, fuerza de corte y forma. El jugador elige al empezar (tecla V o botón 🪁 para cambiar); los rivales reciben uno al azar. `PLAYER_CAN_PICK = false` desactiva el selector.
 - Comisión: si dos hilos se cruzan quedan enredados; tirar o dar hilo "serrucha" y daña el hilo del otro hasta cortarlo.
+- Partida y ranking (`js/puntajes.js`): partidas de 3 min (`ROUND_TIME`, el tiempo corre desde el primer tirón). Puntaje = comisiones×100 + altura máx.×2 − cortes×25 (`roundPoints`; **debe ser igual** a `JUEGOS.volantines.puntaje` en `servidor/servidor.js`, que es quien lo calcula de verdad). Al terminar, panel `#fin` con nombre y ranking; botón 🏆 o tecla T. Si el juego se abre desde el servidor (http y no github.io) usa su API (`/api/puntajes`); si no (doble click, GitHub Pages, servidor caído) guarda los récords en `localStorage` sin mostrar avisos. Un punto en el botón 🏆 (`#rankDot`) indica el estado del servidor: verde conectado, rojo sin servidor (se revisa cada 15 s). `RANK_SERVER` fija otra dirección del backend.
 - Multijugador (`js/red.js`, PeerJS): botón 👥 o tecla M. El anfitrión crea la sala (código VOLA-1234) y manda: viento, rivales IA y cortes. Cada invitado simula su propio volantín y envía su estado (~20/s); el anfitrión envía todo (~15/s). Unirse recarga la página con `?unirse=1234` (y `?escenario=...&hora=...` del anfitrión). Cada invitado toma el lugar de un rival IA. Los volantineros que llegan por la red tienen `f.remote = true` (no se simulan localmente).
 
 ## Probar
 - PC: abrir `index.html` con doble click (no necesita internet, salvo para el multijugador).
-- Celular: `npx serve` o `python -m http.server 8000` en esta carpeta y entrar por la IP local del PC.
+- Celular: `npm start` en `servidor/` (o doble click en `servidor/iniciar.bat`) y entrar a `http://IP-DEL-PC:3000` desde la misma red.
 - Prueba automática (Claude): Firefox headless (`firefox.exe -headless -no-remote -profile <dir> -screenshot out.png file:///...`, requiere ejecutar fuera del sandbox). Para ver la escena 3D: copiar el proyecto, poner `preserveDrawingBuffer: true` en `js/escenarios.js`, simular N cuadros con `loop()` en `js/main.js` y volcar `renderer.domElement.toDataURL()` a un `<img>`.
-- Prueba de multijugador (Claude): dos Firefox headless con perfiles distintos (anfitrión con código fijo + invitado con `?unirse=`); cada uno descarga un informe de texto y una foto del canvas a su carpeta (prefs `browser.download.dir`). Cerrar solo esos procesos por perfil (`wmic ... CommandLine like '%prof_host%'`), nunca todos los Firefox.
+- Prueba de multijugador (Claude): dos Firefox headless con perfiles distintos (anfitrión con código fijo + invitado con `?unirse=`); cada uno descarga un informe de texto y una foto del canvas a su carpeta (prefs `browser.download.dir`). Cerrar solo esos procesos por perfil (PowerShell: `Get-CimInstance Win32_Process` filtrando `CommandLine` por la carpeta del perfil; `wmic` no existe en Windows 11), nunca todos los Firefox.
+- Prueba del ranking (Claude): iniciar el backend en una copia (`PUERTO=3997`) y abrir el juego desde `http://localhost:3997`. Al simular cuadros con `loop()`, anular `requestAnimationFrame` mientras tanto (cada `loop()` agenda otro cuadro y se acumulan). Detener después los `node.exe` de prueba.
