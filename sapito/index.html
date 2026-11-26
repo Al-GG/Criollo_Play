@@ -16,6 +16,24 @@
 </div>
 <!-- Marca de la plataforma -->
 <a id="brand" href="../" title="Volver a Criollo Play"><img src="../volantines/img/volantin.svg" alt=""><span>Criollo <b>Play</b></span></a>
+<!-- Marcador del partido (va donde está el logo; js/partido.js) -->
+<div id="marcador">
+  <div class="turno" id="mTurno">Turno 1 de 3</div>
+  <div class="fila" id="mFila0"><span class="n">Tú</span><b id="mPts0">0</b></div>
+  <div class="fila rival" id="mFila1"><span class="n" id="mName1">Rival</span><b id="mPts1">0</b></div>
+</div>
+<!-- Elegir modo: práctica o partido contra un rival -->
+<div id="modo" hidden>
+  <div class="box">
+    <div class="brandBig"><img src="../volantines/img/volantin.svg" alt=""><span>Criollo <b>Play</b></span></div>
+    <h2>🐸 Juego de la rana</h2>
+    <button class="op practica" data-modo="practica"><span class="ic">🎯</span><span><b>Práctica</b><small>10 tejos. Tu puntaje entra al ranking.</small></span></button>
+    <div class="sep">Partido: 3 turnos de 10 tejos, intercalados. Gana el que suma más.</div>
+    <button class="op" data-modo="facil"><span class="ic">👵</span><span><b>la Tía Juanita</b><small>Fácil · le tira a lo seguro</small></span></button>
+    <button class="op" data-modo="normal"><span class="ic">👨</span><span><b>Don Lucho</b><small>Normal · buen pulso</small></span></button>
+    <button class="op" data-modo="dificil"><span class="ic">🏆</span><span><b>el Campeón</b><small>Difícil · va siempre por la rana</small></span></button>
+  </div>
+</div>
 <div id="power" title="Fuerza"><i id="powerFill"></i><span>Fuerza</span></div>
 <!-- Puntería: se llena desde el centro hacia el lado al que apuntas -->
 <div id="aimBar" title="Puntería"><i id="aimFill"></i><b id="aimMark"></b><span>◀ Puntería ▶</span></div>
@@ -34,8 +52,8 @@
 <button id="btnCam" class="top" aria-label="Cambiar cámara" title="Cambiar cámara (C)">🎥</button>
 <button id="btnReset" class="top" aria-label="Nueva partida" title="Nueva partida (R)">↻</button>
 <div id="help">
-  <b>ESPACIO / click</b> mantener para cargar, soltar para lanzar &nbsp;·&nbsp; <b>A D / ← →</b> o arrastrar el mouse al cargar: apuntar &nbsp;·&nbsp; <b>C</b> cámara &nbsp;·&nbsp; <b>R</b> nueva partida &nbsp;·&nbsp; <b>T</b> puntajes
-  <br>10 tejos por partida: Rana 50 · Molino 25 · Puente 10 · Agujeros 5
+  <b>ESPACIO / click</b> mantener para cargar, soltar para lanzar &nbsp;·&nbsp; <b>A D / ← →</b> o arrastrar el mouse al cargar: apuntar &nbsp;·&nbsp; <b>C</b> cámara &nbsp;·&nbsp; <b>R</b> nueva partida / cambiar modo &nbsp;·&nbsp; <b>T</b> puntajes
+  <br>Rana 50 · Molino 25 · Puente 10 · Agujeros 5 · Partido: 3 turnos de 10 tejos contra un rival
 </div>
 <!-- Fin de la partida y ranking de puntajes máximos (js/puntajes.js) -->
 <div id="fin" hidden>
@@ -50,9 +68,10 @@
       <button id="finSave" type="submit">Guardar</button>
     </form>
     <p id="finStatus"></p>
-    <h3>Ranking <small id="finWhere"></small></h3>
+    <h3 id="finRankH">Ranking <small id="finWhere"></small></h3>
     <ol id="finList"></ol>
     <button id="finAgain" class="wide" hidden>Jugar otra vez</button>
+    <button id="finModo" class="link" hidden>Cambiar modo</button>
     <button id="finClose" class="link">Cerrar</button>
   </div>
 </div>
@@ -66,7 +85,7 @@
 (function () {
   const ARCHIVOS = [
     'js/lib/three.js',
-    'js/escena.js', 'js/mesa.js', 'js/tejo.js', 'js/controles.js', 'js/puntajes.js', 'js/main.js',
+    'js/escena.js', 'js/mesa.js', 'js/tejo.js', 'js/controles.js', 'js/puntajes.js', 'js/partido.js', 'js/main.js',
   ];
   let i = 0;
   function siguiente() {

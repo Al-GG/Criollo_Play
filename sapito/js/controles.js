@@ -13,7 +13,7 @@ addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;   // escribiendo el nombre: no mover nada
   keys[e.code] = true;
   if (e.code === 'Space') e.preventDefault();
-  if (e.code === 'KeyR' && !rankOpen) newRound();
+  if (e.code === 'KeyR' && !modoOpen) openModo();   // elegir modo / partida nueva
   if (e.code === 'KeyC') toggleCam();
 });
 addEventListener('keyup', e => keys[e.code] = false);
@@ -72,19 +72,20 @@ document.querySelectorAll('#touch button[data-key]').forEach(btn => {
   btn.addEventListener('pointercancel', up);
   btn.addEventListener('lostpointercapture', up);
 });
-document.getElementById('btnReset').addEventListener('click', () => { if (!rankOpen) newRound(); });
+document.getElementById('btnReset').addEventListener('click', () => { if (!modoOpen) openModo(); });
 document.getElementById('btnCam').addEventListener('click', toggleCam);
 function toggleCam() { camMode = camMode === 'jugador' ? 'mesa' : 'jugador'; }
 
 // Tejos en movimiento (incluye el que va entrando a un agujero). Se puede lanzar aunque el anterior se siga moviendo.
 const tejoMoving = () => tejos.some(t => t.state === 'flying' || t.state === 'sliding' || t.state === 'floor' || t.state === 'in');
 const THROW_GAP = 0.35;   // pausa mínima entre un tiro y el siguiente (s)
-const canThrow = () => !rankOpen && !round.over && round.thrown < TEJOS_POR_PARTIDA && round.waitNext <= 0;
+const canThrow = () => !uiBlocked() && !round.over && round.thrown < TEJOS_POR_PARTIDA && round.waitNext <= 0;
 
 function updateControls(dt) {
+  if (!isHumanTurn()) return;   // turno del rival: él maneja las barras (js/partido.js)
   // Puntería con rampa suave
   const keyAim = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
-  const aimT = rankOpen ? 0 : clamp(keyAim + dragAim(), -1, 1);   // teclado o arrastre del mouse/dedo
+  const aimT = uiBlocked() ? 0 : clamp(keyAim + dragAim(), -1, 1);   // teclado o arrastre del mouse/dedo
   const step = AIM_RAMP * dt;
   ctl.aimIn += clamp(aimT - ctl.aimIn, -step, step);
   ctl.aim = clamp(ctl.aim + ctl.aimIn * AIM_SPEED * dt, -AIM_MAX, AIM_MAX);
@@ -98,7 +99,7 @@ function updateControls(dt) {
   }
 
   // Fuerza: mientras se mantiene, la barra sube y baja; al soltar se lanza
-  const holding = !rankOpen && (keys.Space || mouseDown);
+  const holding = !uiBlocked() && (keys.Space || mouseDown);
   // Con el mensaje del inicio en pantalla, el primer click (o ESPACIO o toque) solo lo cierra:
   // no carga ni lanza. Recién después de soltar se puede cargar de verdad.
   if (!ctl.ready) {
@@ -117,7 +118,7 @@ function updateControls(dt) {
   }
 }
 function throwTejo(power, aim) {
-  launchTejo(power, aim);
+  launchTejo(power, aim, currentTejoMat());
   round.thrown++;
   ctl.lastPower = power;
   ctl.aimReset = true;   // la puntería vuelve al centro para el próximo tejo
@@ -140,8 +141,8 @@ function updateAimLine() {
 
 // Mensajes
 const startMsg = () => isTouchUI()
-  ? '¡Embócale a la rana!<small><b>Toca la pantalla para empezar</b><br>Mantén LANZAR (o la pantalla) para cargar la fuerza y suelta para tirar · ◀ ▶, o arrastra el dedo mientras cargas, para apuntar</small>'
-  : '¡Embócale a la rana!<small><b>Haz click (o aprieta ESPACIO) para empezar</b><br>Mantén ESPACIO o el click para cargar la fuerza y suelta para tirar · A D, o arrastra el mouse mientras cargas, para apuntar</small>';
+  ? '¡Embócale a la rana!<small>Mantén LANZAR (o la pantalla) para cargar la fuerza y suelta para tirar · ◀ ▶, o arrastra el dedo mientras cargas, para apuntar</small>'
+  : '¡Embócale a la rana!<small>Mantén ESPACIO o el click para cargar la fuerza y suelta para tirar · A D, o arrastra el mouse mientras cargas, para apuntar</small>';
 function showMsg(html) { document.getElementById('msg').innerHTML = html; }
 const toastEl = document.getElementById('toast');
 let toastTimer;

@@ -37,6 +37,7 @@ function updateRound(dt) {
 
 function endRound() {
   if (round.over) return;
+  if (match.mode === "partido") { round.over = true; round.result = roundData(); return partidoTurnEnd(); }   // en un partido, terminó el turno de alguien
   round.over = true;
   round.result = roundData();
   round.saved = false;
@@ -47,7 +48,7 @@ function newRound() {
   clearTejos();
   round.thrown = 0; round.over = false; round.result = null; round.waitNext = 0; round.settle = 0;
   ctl.charging = false; ctl.power = 0; ctl.aim = 0; ctl.aimIn = 0; ctl.aimReset = false;
-  ctl.ready = false; ctl.sawPress = false;   // el primer click de la partida nueva solo cierra el mensaje
+  ctl.ready = true; ctl.sawPress = false;   // se llega aquí eligiendo el modo (un click en un botón): ya se puede tirar
   closeRanking();
   showMsg(startMsg());
 }
@@ -135,7 +136,8 @@ let myLastId = null;
 function openRanking() {
   rankOpen = true;
   rankEl.hidden = false;
-  const over = round.over;
+  const over = round.over && match.mode === "practica";   // en un partido, T muestra el ranking de práctica
+  rankEl.classList.remove("partido"); $r("finModo").hidden = !over; $r("finAgain").textContent = "Jugar otra vez";
   $r('finTitle').textContent = over ? '¡Se acabaron los tejos!' : '🏆 Mejores puntajes';
   $r('finResult').hidden = !over;
   $r('finForm').hidden = !over || round.saved;
@@ -154,7 +156,7 @@ function openRanking() {
   }
   refreshRankList();
 }
-function closeRanking() { rankEl.hidden = true; rankOpen = false; }
+function closeRanking() { rankEl.hidden = true; rankOpen = false; rankEl.classList.remove("partido"); }
 
 async function refreshRankList() {
   $r('finList').innerHTML = '<li class="empty">Cargando...</li>';
@@ -197,7 +199,7 @@ $r('finForm').addEventListener('submit', async e => {
     $r('finStatus').textContent = 'No se pudo guardar: ' + err.message;
   } finally { $r('finSave').disabled = false; }
 });
-$r('finAgain').addEventListener('click', newRound);
+$r('finAgain').addEventListener('click', () => (match.mode === 'partido' ? (closeRanking(), startMatch(match.nivel)) : newRound()));
 $r('finClose').addEventListener('click', closeRanking);
 document.getElementById('btnRank').addEventListener('click', () => rankOpen && !round.over ? closeRanking() : openRanking());
 addEventListener('keydown', e => {

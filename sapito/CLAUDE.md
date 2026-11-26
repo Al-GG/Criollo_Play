@@ -6,7 +6,7 @@ Es un juego 3D con three.js (copia local en `js/lib/three.js`, sin build ni npm)
 ## Estructura
 - `index.html`: HUD, barra de fuerza, botones, panel de fin de partida y el cargador de scripts.
 - `js/*.js` son **scripts clásicos (no módulos)** que comparten variables globales. El orden de carga importa:
-  `lib/three.js` → `escena` (render, cámaras, luces, cancha, pasto 3D, arbustos, ramada de fonda) → `mesa` (medidas, agujeros, rana, molino, puentes) → `tejo` (lanzamiento y física) → `controles` (apuntar, cargar fuerza, táctil) → `puntajes` (partida de 10 tejos y ranking) → `main` (ciclo `loop()`).
+  `lib/three.js` → `escena` (render, cámaras, luces, cancha, pasto 3D, arbustos, ramada de fonda) → `mesa` (medidas, agujeros, rana, molino, puentes) → `tejo` (lanzamiento y física) → `controles` (apuntar, cargar fuerza, táctil) → `puntajes` (partida de 10 tejos y ranking) → `partido` (modos, turnos, rival de la compu, marcador) → `main` (ciclo `loop()`).
 - `css/estilos.css`: estilos. `img/sapito.svg`: ícono de la pestaña.
 - No declarar globales con nombres reservados del navegador (`top`, `name`, `status`, etc.) ni repetir nombres entre archivos.
 
@@ -20,6 +20,14 @@ Es un juego 3D con three.js (copia local en `js/lib/three.js`, sin build ni npm)
 - Ambiente (`js/escena.js`): pasto en 3D (`InstancedMesh` de matas, ~8.000) alrededor de la cancha y tapando su borde; fila de arbustos con florcitas frente a la ramada. Ambos se mecen con un viento **solo visual** (`windMaterial` agrega el vaivén en el shader con ráfagas que pasan como ondas; `windU.uTime` se actualiza en `updateAmbience`). Ese viento no tiene que ver con el aire que empuja al tejo.
 - Aspecto: la cubierta no lleva números pintados; los puntajes flotan sobre cada agujero y sobre la rana como números semitransparentes que miran a la cámara (`pointsLabel`, sprites). El frente del cajón lleva el logo de Criollo Play pintado (`drawKiteLogo` dibuja el volantín en canvas: no se carga el SVG porque con doble click el navegador no deja usarlo como textura).
 - La partida es de **10 tejos** (`TEJOS_POR_PARTIDA`), de corrido: sin mensajes entre tiros y se puede lanzar aunque el anterior se siga moviendo (pausa mínima `THROW_GAP`). Termina cuando se lanzaron los 10 y todo quedó quieto `END_SETTLE` segundos. El puntaje se calcula **según dónde está cada tejo** (`roundData`): si un tejo empuja a otro a un agujero, cuenta. El puntaje es la suma (`roundPoints`; **debe ser igual** a `JUEGOS.sapito.puntaje` en `../servidor/servidor.js`). El tejo que queda en la mesa o en el suelo vale 0.
+
+## Modos (`js/partido.js`)
+- Al entrar se elige en `#modo`: **Práctica** (10 tejos, entra al ranking) o **Partido** contra un rival de la compu: `TURNOS` = 3 turnos de 10 tejos, intercalados (tú, rival, tú, rival…). Gana el que suma más. R o ↻ vuelve a este menú.
+- `match` guarda el modo, los jugadores (`players[i].turns` = puntos por turno), el turno y quién tira (`idx`). Fases: `jugando` → `cambio` (aviso 2,2 s, se retiran los tejos) → … → `fin` (panel con tabla por turno, Revancha / Cambiar modo). En partido no hay ranking (el backend espera 10 tejos).
+- Al terminar sus 10 tejos, `endRound` (puntajes.js) llama a `partidoTurnEnd`. Durante el turno del rival, `updateControls` no hace nada (`isHumanTurn`).
+- Rivales (`RIVALES`): la Tía Juanita (fácil, ~30 pts por turno), Don Lucho (normal, ~65) y el Campeón (difícil, ~95). Apuntan con `RIVAL_TARGETS` (fuerza y puntería para cada lugar, **calibrado con la física sin pulso ni aire**: si se cambia la física, recalibrar) más su error (`errP`, `errAim`) y eligen a qué tirar según `quiere`. Además les afecta el mismo pulso y aire que al jugador. Apuntan y cargan a la vista (mueven `ctl.aim` y `ctl.power`), y sus tejos son de bronce (`rivalTejoMat`).
+- Marcador (`#marcador`): en partido reemplaza al logo de arriba a la derecha (`body.partido`).
+- Multijugador (pendiente): el rival será el otro jugador; solo hay que reemplazar `rivalThink` por los tiros que lleguen por la red.
 
 ## Controles
 - Mantener ESPACIO, el click o el botón "Lanzar" carga la fuerza: la barra sube y baja (`POWER_RATE`). Al soltar, se lanza.

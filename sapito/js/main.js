@@ -9,8 +9,8 @@ function updateHud() {
   const left = TEJOS_POR_PARTIDA - round.thrown;
   el('tejos').textContent = '●'.repeat(left) + '○'.repeat(round.thrown);
   el('tejosN').textContent = left;
-  el('pts').textContent = roundPoints(round.over ? round.result : roundData());
-  const c = round.over ? round.result : roundData();
+  el('pts').textContent = roundPoints(round.over && round.result ? round.result : roundData());
+  const c = round.over && round.result ? round.result : roundData();
   el('counts').textContent = `🐸 ${c.rana} · Molino ${c.molino} · Puente ${c.puente} · Agujeros ${c.agujero}`;
   // Barra de fuerza
   el('power').classList.toggle('on', ctl.charging);
@@ -32,6 +32,7 @@ function loop() {
   time += dt;
   round.waitNext = Math.max(0, round.waitNext - dt);
   updateRound(dt);
+  updatePartido(dt);
   updateControls(dt);
   updateMesa(dt);
   stepTejos(dt, 10);   // 10 pasos por cuadro: el tejo va rápido y los agujeros son chicos
@@ -49,5 +50,5 @@ function ajustarTamano() {
 }
 addEventListener('resize', ajustarTamano);
 ajustarTamano();
-showMsg(startMsg());
+openModo();   // al entrar: elegir práctica o partido
 loop();

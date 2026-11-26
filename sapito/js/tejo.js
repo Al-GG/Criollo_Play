@@ -30,15 +30,16 @@ const UP = new V3(0, 1, 0), FLAT_Q = new THREE.Quaternion();
 
 const tejoGeo = new THREE.CylinderGeometry(TEJO_R, TEJO_R, TEJO_H, 28);
 const tejoMat = new THREE.MeshStandardMaterial({ color: 0xd2d6dd, metalness: 0.45, roughness: 0.38 });
+const rivalTejoMat = new THREE.MeshStandardMaterial({ color: 0xc9953f, metalness: 0.6, roughness: 0.35 });   // tejos del rival: bronce
 const tejos = [];   // tejos lanzados en esta partida (los que quedan en la mesa o en el suelo se siguen viendo)
 
 // Lanza un tejo: fuerza 0..1 y puntería (ángulo extra respecto al centro de la mesa)
-function launchTejo(power, aim) {
+function launchTejo(power, aim, mat = tejoMat) {
   const v = lerp(V_MIN, V_MAX, clamp(power, 0, 1)) * (1 + (Math.random() * 2 - 1) * ERR_POWER);
   const yaw = YAW0 + clamp(aim, -AIM_MAX, AIM_MAX) + (Math.random() * 2 - 1) * ERR_YAW;
   const elev = ELEV + (Math.random() * 2 - 1) * ERR_ELEV;
   const h = v * Math.cos(elev);
-  const mesh = new THREE.Mesh(tejoGeo, tejoMat);
+  const mesh = new THREE.Mesh(tejoGeo, mat);
   mesh.castShadow = true;
   scene.add(mesh);
   const tj = {

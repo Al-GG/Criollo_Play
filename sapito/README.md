@@ -14,7 +14,9 @@ Segundo juego de [**Criollo Play**](../README.md): **el juego de la rana** (o de
 | Agujeros (los otros cinco) | 5 |
 | Queda en la mesa o cae al suelo | 0 |
 
-Cada partida tiene 10 tejos y se juega de corrido, sin pausas. Los tejos quedan donde cayeron y **los nuevos pueden chocar a los anteriores**: si empujas un tejo de la mesa a un agujero, también cuenta. Al terminar, escribes tu nombre y entras al ranking.
+Hay dos modos: **Práctica** (10 tejos, tu puntaje entra al ranking) y **Partido** contra un rival: 3 turnos de 10 tejos intercalados (tú, el rival, tú, el rival…), y gana el que suma más. Hay tres rivales: la Tía Juanita (fácil), Don Lucho (normal) y el Campeón (difícil). Durante el partido, arriba a la derecha va el marcador.
+
+Cada turno de 10 tejos se juega de corrido, sin pausas. Los tejos quedan donde cayeron y **los nuevos pueden chocar a los anteriores**: si empujas un tejo de la mesa a un agujero, también cuenta. Al terminar, escribes tu nombre y entras al ranking.
 
 ## Controles
 
@@ -53,6 +55,7 @@ js/
   tejo.js         lanzamiento y física del tejo
   controles.js    apuntar, cargar fuerza, botones táctiles
   puntajes.js     partida de 10 tejos y ranking (habla con el backend)
+  partido.js      modos, partido de 3 turnos contra un rival de la compu y marcador
   main.js         ciclo principal y HUD
 ```
 
