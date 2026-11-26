@@ -24,6 +24,21 @@ const FROG_SPHERES = [   // para los choques del tejo con la rana
   { c: new V3(FROG.x, MESA.top + 0.14, FROG.z + 0.005), r: 0.05 },     // cabeza
   { c: new V3(FROG.x, MESA.top + 0.055, FROG.z - 0.005), r: 0.068 },   // cuerpo
 ];
+// Patas: también chocan (calzan con el dibujo de la rana). Son de metal y con cantos: rebotan más (e).
+for (const s of [-1, 1]) {
+  FROG_SPHERES.push(
+    { c: new V3(FROG.x + s * 0.068, MESA.top + 0.034, FROG.z - 0.045), r: 0.03, e: 0.5 },    // muslo (atrás)
+    { c: new V3(FROG.x + s * 0.074, MESA.top + 0.03, FROG.z - 0.002), r: 0.027, e: 0.5 },    // muslo (adelante)
+    { c: new V3(FROG.x + s * 0.088, MESA.top + 0.016, FROG.z + 0.022), r: 0.017, e: 0.5 },   // pierna
+    { c: new V3(FROG.x + s * 0.092, MESA.top - 0.012, FROG.z + 0.058), r: 0.022, e: 0.55 },  // pie (casi plano)
+    { c: new V3(FROG.x + s * 0.052, MESA.top - 0.01, FROG.z + 0.074), r: 0.018, e: 0.55 },   // mano
+  );
+}
+// Brazos delanteros: cilindros de punta redonda (cápsulas) del hombro a la mano
+const FROG_CAPSULES = [-1, 1].map(s => ({
+  a: new V3(FROG.x + s * 0.04, MESA.top + 0.088, FROG.z + 0.036),
+  b: new V3(FROG.x + s * 0.05, MESA.top + 0.012, FROG.z + 0.062), r: 0.011, e: 0.5,
+}));
 // Molino: cuatro aspas que giran sobre su agujero. Puente: tapa la parte de atrás del agujero.
 const MOLINO_H = 0.04;           // alto de las aspas
 const PUENTE = { y: MESA.top + 0.045, hw: 0.055, zBack: -0.05, zFront: 0.008 };   // tablero sobre el agujero (z relativo al agujero)

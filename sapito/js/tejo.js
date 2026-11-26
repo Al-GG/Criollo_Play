@@ -106,10 +106,22 @@ function collideSphere(tj, s) {
   tj.pos.copy(s.c).addScaledVector(tmpN, min);
   const vn = tj.vel.dot(tmpN);
   if (vn < 0) {
-    tj.vel.addScaledVector(tmpN, -1.35 * vn);
-    kickSpin(tj, tmpN, -vn);
+    tj.vel.addScaledVector(tmpN, -(1 + (s.e ?? 0.35)) * vn);   // e: cuánto rebota esa parte de la rana
+    kickSpin(tj, tmpN, -vn * (s.e ? 1.3 : 1));                   // las patas tienen cantos: dan más giro
   }
-  tj.vel.multiplyScalar(0.7);
+  tj.vel.multiplyScalar(s.e ? 0.8 : 0.7);
+}
+// Choque con una cápsula (brazo de la rana): es una esfera que se corre por el segmento a-b
+const capP = new V3(), capAB = new V3();
+function collideCapsule(tj, cap) {
+  capAB.subVectors(cap.b, cap.a);
+  const t = clamp(capP.subVectors(tj.pos, cap.a).dot(capAB) / capAB.lengthSq(), 0, 1);
+  capP.copy(cap.a).addScaledVector(capAB, t);
+  collideSphere(tj, { c: capP, r: cap.r, e: cap.e });
+}
+function collideFrog(tj) {
+  for (const s of FROG_SPHERES) collideSphere(tj, s);
+  for (const c of FROG_CAPSULES) collideCapsule(tj, c);
 }
 
 // Choque con las barandas (cajas): se empuja el tejo afuera por el lado de menor penetración y rebota en ese eje
@@ -174,6 +186,11 @@ function stepTejo(tj, dt) {
 function stepFlying(tj, dt) {
   const p = tj.pos, v = tj.vel;
   const prevY = p.y, prevZ = p.z;
+  // Apoyado sobre la rana (por ejemplo entre un pie y el cuerpo) casi sin moverse: se da por detenido ahí
+  if (v.length() < 0.12 && p.y < MESA.top + 0.25 && p.y > MESA.top - 0.01) {
+    tj.slow = (tj.slow || 0) + dt;
+    if (tj.slow > 0.5) { finish(tj, onMesa(p) ? 'mesa' : 'suelo'); onTejoDone(tj); return; }
+  } else tj.slow = 0;
   v.y -= GRAV * dt;
   aireAt(time, aire);   // corriente de aire suave (imperceptible)
   v.x += aire.x * dt; v.z += aire.z * dt;
@@ -184,7 +201,7 @@ function stepFlying(tj, dt) {
     const ex = (p.x - MOUTH.x) / MOUTH.hw, ey = (p.y - MOUTH.y) / MOUTH.hh;
     if (ex * ex + ey * ey < 1) return enterHole(tj, 'rana', MOUTH.x, MOUTH.y - 0.04, MOUTH.z - 0.07);
   }
-  for (const s of FROG_SPHERES) collideSphere(tj, s);
+  collideFrog(tj);   // cabeza, cuerpo y patas
   collideWalls(tj);   // barandas de los costados y de atrás
 
   const lx = p.x - MESA.x, lz = p.z - MESA.z;
@@ -273,7 +290,7 @@ function stepSliding(tj, dt, y, mu) {
   if (tj.state === 'sliding') {
     const hl = holeAt(p, 0.016);   // se resbala dentro de un agujero
     if (hl) return enterHole(tj, hl.type, hl.x, MESA.top - 0.08, hl.z);
-    for (const s of FROG_SPHERES) collideSphere(tj, s);
+    collideFrog(tj);
     collideWalls(tj);
     p.y = y;
     if (!onMesa(p)) {   // se cae por el borde: se va de punta, girando sobre el canto de la mesa

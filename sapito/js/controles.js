@@ -7,7 +7,7 @@ let mouseDown = false;
 const POWER_RATE = 0.62;            // la barra de fuerza sube y baja (vueltas por segundo ≈ 0,31)
 const AIM_RAMP = 2.5, AIM_SPEED = 3.5 * DEG;   // la puntería acelera de a poco (nunca salta)
 const AIM_RETURN = 3;                          // qué tan rápido vuelve al centro después de tirar (≈ 1 s)
-const ctl = { aim: 0, aimIn: 0, power: 0, powerDir: 1, charging: false };
+const ctl = { aim: 0, aimIn: 0, power: 0, powerDir: 1, charging: false, ready: false, sawPress: false };   // ready: ya se cerró el mensaje del inicio
 
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;   // escribiendo el nombre: no mover nada
@@ -55,7 +55,7 @@ function setTouchUI(on) {
   document.body.classList.toggle('touch', on);
   for (const k in keys) keys[k] = false;   // que no quede apretado un botón que se escondió
   document.querySelectorAll('#touch button.on').forEach(b => b.classList.remove('on'));
-  if (!round.thrown) showMsg(startMsg());
+  if (!round.thrown && !ctl.ready) showMsg(startMsg());
 }
 const enableTouchUI = () => setTouchUI(true);
 if (coarse.matches) document.body.classList.add('touch');
@@ -99,6 +99,13 @@ function updateControls(dt) {
 
   // Fuerza: mientras se mantiene, la barra sube y baja; al soltar se lanza
   const holding = !rankOpen && (keys.Space || mouseDown);
+  // Con el mensaje del inicio en pantalla, el primer click (o ESPACIO o toque) solo lo cierra:
+  // no carga ni lanza. Recién después de soltar se puede cargar de verdad.
+  if (!ctl.ready) {
+    if (holding) { ctl.sawPress = true; showMsg(''); }
+    else if (ctl.sawPress) { ctl.ready = true; ctl.sawPress = false; }
+    return;
+  }
   if (holding && canThrow()) {
     if (!ctl.charging) { ctl.charging = true; ctl.power = 0; ctl.powerDir = 1; }
     ctl.power += ctl.powerDir * POWER_RATE * dt;
@@ -128,13 +135,13 @@ function updateAimLine() {
   a[3] = RELEASE.x + Math.sin(yaw) * len; a[4] = 0.01; a[5] = RELEASE.z - Math.cos(yaw) * len;
   aimGeo.attributes.position.needsUpdate = true;
   aimLine.computeLineDistances();
-  aimLine.visible = canThrow() || ctl.charging;
+  aimLine.visible = ctl.ready && (canThrow() || ctl.charging);
 }
 
 // Mensajes
 const startMsg = () => isTouchUI()
-  ? '¡Embócale a la rana!<small>Mantén LANZAR (o la pantalla) para cargar la fuerza y suelta para tirar · ◀ ▶, o arrastra el dedo mientras cargas, para apuntar</small>'
-  : '¡Embócale a la rana!<small>Mantén ESPACIO (o el click) para cargar la fuerza y suelta para tirar · A D, o arrastra el mouse mientras cargas, para apuntar</small>';
+  ? '¡Embócale a la rana!<small><b>Toca la pantalla para empezar</b><br>Mantén LANZAR (o la pantalla) para cargar la fuerza y suelta para tirar · ◀ ▶, o arrastra el dedo mientras cargas, para apuntar</small>'
+  : '¡Embócale a la rana!<small><b>Haz click (o aprieta ESPACIO) para empezar</b><br>Mantén ESPACIO o el click para cargar la fuerza y suelta para tirar · A D, o arrastra el mouse mientras cargas, para apuntar</small>';
 function showMsg(html) { document.getElementById('msg').innerHTML = html; }
 const toastEl = document.getElementById('toast');
 let toastTimer;

@@ -47,6 +47,7 @@ function newRound() {
   clearTejos();
   round.thrown = 0; round.over = false; round.result = null; round.waitNext = 0; round.settle = 0;
   ctl.charging = false; ctl.power = 0; ctl.aim = 0; ctl.aimIn = 0; ctl.aimReset = false;
+  ctl.ready = false; ctl.sawPress = false;   // el primer click de la partida nueva solo cierra el mensaje
   closeRanking();
   showMsg(startMsg());
 }
