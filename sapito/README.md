@@ -38,7 +38,7 @@ El tejo se lanza en globo y tiene física de verdad:
 - Al caer en la madera, **pega seco y desliza**: puede resbalar hasta un agujero o caerse por el borde.
 - Cuando **choca** con algo (la rana, una baranda, un aspa, el borde) sale **dando vueltas**. Si cae a la madera **de canto**, rebota de lado hacia la punta que tocó primero.
 
-Cada tiro tiene un pequeño error al azar, como el pulso de una persona.
+Cada tiro tiene un pequeño error al azar, como el pulso de una persona, y en el aire hay corrientes imperceptibles que cambian de a poco. No se notan, pero hacen que ningún tiro sea igual a otro.
 
 ## Estructura del código
 

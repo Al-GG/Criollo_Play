@@ -8,7 +8,19 @@ const ELEV = 34 * DEG;                               // ángulo de salida (tiro 
 const V_MIN = 4.3, V_MAX = 6.5;                      // velocidad con fuerza 0 y 1 (la mesa queda cerca del 50%)
 const YAW0 = Math.atan2(MESA.x - RELEASE.x, RELEASE.z - MESA.z);   // apuntando derecho al centro de la mesa
 const AIM_MAX = 6 * DEG;
-const ERR_POWER = 0.006, ERR_YAW = 0.15 * DEG;       // pulso: pequeño error al azar en cada tiro
+const ERR_POWER = 0.010, ERR_YAW = 0.3 * DEG;        // pulso: pequeño error al azar en cada tiro
+const ERR_ELEV = 0.8 * DEG, ERR_HAND = 0.012;        // pulso: ángulo de salida y punto donde suelta la mano (m)
+// Aire: corrientes muy suaves que cambian de a poco (como el viento de los volantines, pero imperceptible).
+// Empujan al tejo en vuelo unos pocos centímetros: no se ven, solo hacen que ningún tiro sea igual a otro.
+const AIRE_MAX = 0.12;                               // aceleración máxima (m/s²): ~2-3 cm en un tiro
+const AIRE = Array.from({ length: 4 }, () => ({ f: 0.05 + Math.random() * 0.2, ph: Math.random() * Math.PI * 2 }));
+function aireAt(t, out) {
+  const [a, b, c, d] = AIRE;
+  out.x = AIRE_MAX * 0.6 * (Math.sin(t * a.f * 6.283 + a.ph) * 0.6 + Math.sin(t * b.f * 6.283 + b.ph) * 0.4);
+  out.z = AIRE_MAX * 0.4 * (Math.sin(t * c.f * 6.283 + c.ph) * 0.6 + Math.sin(t * d.f * 6.283 + d.ph) * 0.4);
+  return out;
+}
+const aire = { x: 0, z: 0 };
 const SURF_MU = 0.5, FLOOR_MU = 0.8;                 // roce al deslizar en la mesa y en el suelo
 // Giro: cada choque le da vueltas al tejo según cómo pegó; si cae de canto (ladeado) a la madera, rebota de lado
 const SPIN_HIT = 6;           // rad/s de giro por cada m/s de golpe
@@ -24,12 +36,14 @@ const tejos = [];   // tejos lanzados en esta partida (los que quedan en la mesa
 function launchTejo(power, aim) {
   const v = lerp(V_MIN, V_MAX, clamp(power, 0, 1)) * (1 + (Math.random() * 2 - 1) * ERR_POWER);
   const yaw = YAW0 + clamp(aim, -AIM_MAX, AIM_MAX) + (Math.random() * 2 - 1) * ERR_YAW;
-  const h = v * Math.cos(ELEV);
+  const elev = ELEV + (Math.random() * 2 - 1) * ERR_ELEV;
+  const h = v * Math.cos(elev);
   const mesh = new THREE.Mesh(tejoGeo, tejoMat);
   mesh.castShadow = true;
   scene.add(mesh);
   const tj = {
-    mesh, pos: RELEASE.clone(), vel: new V3(Math.sin(yaw) * h, v * Math.sin(ELEV), -Math.cos(yaw) * h),
+    mesh, vel: new V3(Math.sin(yaw) * h, v * Math.sin(elev), -Math.cos(yaw) * h),
+    pos: RELEASE.clone().add(new V3((Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2).multiplyScalar(ERR_HAND)),
     state: 'flying', result: null, sink: null, still: 0,
     q: new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.25, yaw, 0, 'YXZ')),   // sale casi plano, con la punta un poco arriba
     w: new V3(),   // velocidad de giro (rad/s, eje en el mundo)
@@ -160,6 +174,8 @@ function stepFlying(tj, dt) {
   const p = tj.pos, v = tj.vel;
   const prevY = p.y, prevZ = p.z;
   v.y -= GRAV * dt;
+  aireAt(time, aire);   // corriente de aire suave (imperceptible)
+  v.x += aire.x * dt; v.z += aire.z * dt;
   p.addScaledVector(v, dt);
 
   // Boca de la rana: cruza el plano de la boca, de frente, dentro de la abertura
