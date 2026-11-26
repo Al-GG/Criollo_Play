@@ -6,7 +6,7 @@ Es un juego 3D con three.js (copia local en `js/lib/three.js`, sin build ni npm)
 ## Estructura
 - `index.html`: HUD, barra de fuerza, botones, panel de fin de partida y el cargador de scripts.
 - `js/*.js` son **scripts clásicos (no módulos)** que comparten variables globales. El orden de carga importa:
-  `lib/three.js` → `escena` (render, cámaras, luces, cancha, ramada de fonda) → `mesa` (medidas, agujeros, rana, molino, puentes) → `tejo` (lanzamiento y física) → `controles` (apuntar, cargar fuerza, táctil) → `puntajes` (partida de 10 tejos y ranking) → `main` (ciclo `loop()`).
+  `lib/three.js` → `escena` (render, cámaras, luces, cancha, pasto 3D, arbustos, ramada de fonda) → `mesa` (medidas, agujeros, rana, molino, puentes) → `tejo` (lanzamiento y física) → `controles` (apuntar, cargar fuerza, táctil) → `puntajes` (partida de 10 tejos y ranking) → `main` (ciclo `loop()`).
 - `css/estilos.css`: estilos. `img/sapito.svg`: ícono de la pestaña.
 - No declarar globales con nombres reservados del navegador (`top`, `name`, `status`, etc.) ni repetir nombres entre archivos.
 
@@ -17,6 +17,7 @@ Es un juego 3D con three.js (copia local en `js/lib/three.js`, sin build ni npm)
   - Dos puentes en las esquinas delanteras: **10** puntos.
   - Cinco agujeros (a los lados y atrás): **5** puntos.
 - La rana es de bronce con pátina (`frogTex`): cuerpo sentado, panza de bronce gastado, cabeza ancha, boca abierta pintada con fondo hondo y lengua, ojos saltones dorados que pestañean, buche que respira y patas con dedos. Al embocarle, se traga el tejo con un saltito (`frogGulp`, llamado desde `enterHole`). Es solo dibujo: la física usa `MOUTH` y `FROG_SPHERES`, que no cambian.
+- Ambiente (`js/escena.js`): pasto en 3D (`InstancedMesh` de matas, ~8.000) alrededor de la cancha y tapando su borde; fila de arbustos con florcitas frente a la ramada. Ambos se mecen con un viento **solo visual** (`windMaterial` agrega el vaivén en el shader con ráfagas que pasan como ondas; `windU.uTime` se actualiza en `updateAmbience`). Ese viento no tiene que ver con el aire que empuja al tejo.
 - Aspecto: la cubierta no lleva números pintados; los puntajes flotan sobre cada agujero y sobre la rana como números semitransparentes que miran a la cámara (`pointsLabel`, sprites). El frente del cajón lleva el logo de Criollo Play pintado (`drawKiteLogo` dibuja el volantín en canvas: no se carga el SVG porque con doble click el navegador no deja usarlo como textura).
 - La partida es de **10 tejos** (`TEJOS_POR_PARTIDA`), de corrido: sin mensajes entre tiros y se puede lanzar aunque el anterior se siga moviendo (pausa mínima `THROW_GAP`). Termina cuando se lanzaron los 10 y todo quedó quieto `END_SETTLE` segundos. El puntaje se calcula **según dónde está cada tejo** (`roundData`): si un tejo empuja a otro a un agujero, cuenta. El puntaje es la suma (`roundPoints`; **debe ser igual** a `JUEGOS.sapito.puntaje` en `../servidor/servidor.js`). El tejo que queda en la mesa o en el suelo vale 0.
 
@@ -24,6 +25,7 @@ Es un juego 3D con three.js (copia local en `js/lib/three.js`, sin build ni npm)
 - Mantener ESPACIO, el click o el botón "Lanzar" carga la fuerza: la barra sube y baja (`POWER_RATE`). Al soltar, se lanza.
 - A/D, flechas o ◀ ▶ apuntan con rampa suave (`AIM_RAMP`), hasta ±6° (`AIM_MAX`). Con el mouse o el dedo: mientras se mantiene apretado para cargar, arrastrar a la derecha o izquierda apunta igual que la tecla (`dragAim`: zona muerta `DRAG_DEAD`, a fondo con `DRAG_FULL` px desde donde se apretó; pasa por la misma rampa). Después de cada tiro la puntería vuelve sola y suave al centro (`AIM_RETURN`, ~1 s); si el jugador apunta mientras vuelve, deja de volver. La barra de puntería (`#aimBar`) se llena desde el centro hacia ese lado, con un degradado de verde a rojo según qué tan lejos se apunta (igual que la de fuerza). En el suelo hay además una línea que muestra solo la dirección, no dónde cae.
 - C cambia de cámara (`CAMS`: jugador / mesa), R empieza una nueva partida y T abre los puntajes.
+- Botones táctiles (`setTouchUI`): siguen al último control usado. Tocar la pantalla los muestra; mover el mouse (más de 3 px) o apretar una tecla los esconde (y suelta las teclas que quedaran apretadas). También cambian si el navegador pasa de modo celular a PC (`matchMedia("(pointer: coarse)")`).
 
 ## Física del tejo (`js/tejo.js`)
 - Sale de la mano (`RELEASE`) en globo a 34° (`ELEV`), con velocidad entre `V_MIN` y `V_MAX` según la fuerza. La mesa queda más o menos entre el 41% y el 63% de la barra. Cada tiro tiene un pequeño error al azar, el pulso (`ERR_POWER`, `ERR_YAW`, `ERR_ELEV`, `ERR_HAND`), y en vuelo lo empuja un **aire** imperceptible que cambia de a poco (`aireAt`, suma de senos lentos, máx. `AIRE_MAX` m/s²). Medido: el mismo tiro exacto varía ±1,4 cm de lado y ±2,9 cm de alto al pasar el borde de la mesa. Así ningún tiro es igual.

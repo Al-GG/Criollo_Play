@@ -45,15 +45,24 @@ function dragAim() {
   return a <= DRAG_DEAD ? 0 : Math.sign(drag.dx) * Math.min(1, (a - DRAG_DEAD) / (DRAG_FULL - DRAG_DEAD));
 }
 
-// Botones táctiles (solo se ven en pantallas táctiles)
-const isTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+// Botones táctiles: se muestran según el último control que se usó (tocar la pantalla → botones;
+// mover el mouse o apretar una tecla → sin botones). Así, si se pasa de celular a PC (o se cambia el modo
+// del navegador), los botones aparecen y desaparecen solos.
+const coarse = matchMedia('(pointer: coarse)');
 const isTouchUI = () => document.body.classList.contains('touch');
-function enableTouchUI() {
-  document.body.classList.add('touch');
+function setTouchUI(on) {
+  if (on === isTouchUI()) return;
+  document.body.classList.toggle('touch', on);
+  for (const k in keys) keys[k] = false;   // que no quede apretado un botón que se escondió
+  document.querySelectorAll('#touch button.on').forEach(b => b.classList.remove('on'));
   if (!round.thrown) showMsg(startMsg());
 }
-if (isTouch) document.body.classList.add('touch');
-addEventListener('touchstart', enableTouchUI, { once: true });
+const enableTouchUI = () => setTouchUI(true);
+if (coarse.matches) document.body.classList.add('touch');
+coarse.addEventListener?.('change', m => setTouchUI(m.matches));
+addEventListener('pointerdown', e => { if (e.pointerType === 'touch') setTouchUI(true); else if (e.pointerType === 'mouse') setTouchUI(false); }, true);
+addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && Math.abs(e.movementX) + Math.abs(e.movementY) > 3) setTouchUI(false); }, true);
+addEventListener('keydown', e => { if (e.target.tagName !== 'INPUT') setTouchUI(false); }, true);
 document.querySelectorAll('#touch button[data-key]').forEach(btn => {
   const k = btn.dataset.key;
   const down = e => { e.preventDefault(); btn.setPointerCapture?.(e.pointerId); keys[k] = true; btn.classList.add('on'); };

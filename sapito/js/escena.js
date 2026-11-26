@@ -77,14 +77,27 @@ const dirtTex = canvasTex(256, 256, (g, w, h) => {
     g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 3, 1 + Math.random() * 3);
   }
 }, 10);
-// Pasto
-const grassTex = canvasTex(256, 256, (g, w, h) => {
-  g.fillStyle = '#6f9e3e'; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 2500; i++) {
-    g.fillStyle = Math.random() < 0.5 ? 'rgba(80,130,40,0.6)' : 'rgba(140,180,80,0.5)';
-    g.fillRect(Math.random() * w, Math.random() * h, 1, 2 + Math.random() * 4);
+// Pasto del suelo: manchas de distintos verdes, hojitas y algunas flores (septiembre: primavera)
+const grassTex = canvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#6a9a3c'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 90; i++) {   // manchas grandes y suaves
+    const r = 20 + Math.random() * 60, x = Math.random() * w, y = Math.random() * h;
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    const c = Math.random() < 0.5 ? '70,120,38' : '140,170,70';
+    gr.addColorStop(0, `rgba(${c},0.35)`); gr.addColorStop(1, `rgba(${c},0)`);
+    g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
   }
-}, 30);
+  for (let i = 0; i < 9000; i++) {   // hojitas
+    const v = Math.random();
+    g.fillStyle = v < 0.45 ? 'rgba(62,108,34,0.7)' : v < 0.85 ? 'rgba(130,175,72,0.6)' : 'rgba(170,190,95,0.5)';
+    g.fillRect(Math.random() * w, Math.random() * h, 1, 2 + Math.random() * 5);
+  }
+  for (let i = 0; i < 70; i++) {   // flores chiquitas
+    g.fillStyle = ['#f4e04d', '#ffffff', '#f6c1d0'][i % 3];
+    const x = Math.random() * w, y = Math.random() * h;
+    g.beginPath(); g.arc(x, y, 1.6, 0, 7); g.fill();
+  }
+}, 24);
 // Bandera chilena
 const flagTex = canvasTex(150, 100, (g) => {
   g.fillStyle = '#fff'; g.fillRect(0, 0, 150, 50);
@@ -179,8 +192,121 @@ for (let i = 0; i < 7; i++) {
   scene.add(h);
 }
 
-// Movimiento suave del ambiente (bandera y banderines)
+// ---------- Viento del ambiente (solo se ve: mueve pasto y arbustos; no afecta al tejo) ----------
+// Ráfagas suaves que pasan como ondas: la fuerza sube y baja lento y cambia según el lugar.
+const windU = { uTime: { value: 0 } };
+const WIND_GLSL = `
+  uniform float uTime;
+  float rafaga(vec3 p) { return 0.55 + 0.45 * sin(uTime * 0.45 + p.x * 0.18 - p.z * 0.12); }
+  float meceX(vec3 p) { return sin(uTime * 0.9 + p.x * 0.7 + p.z * 0.4) + 0.2 * sin(uTime * 1.5 + p.z * 1.1); }
+`;
+// Le agrega el vaivén del viento a un material: se dobla más mientras más alto está el vértice (la base queda fija)
+function windMaterial(mat, amount, pivotY = 0) {
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.uTime = windU.uTime;
+    sh.vertexShader = WIND_GLSL + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      #ifdef USE_INSTANCING
+        wp = modelMatrix * instanceMatrix * vec4(position, 1.0);
+      #endif
+      float alto = max(0.0, position.y - ${pivotY.toFixed(3)});
+      float r = rafaga(wp.xyz);
+      transformed.x += meceX(wp.xyz) * r * ${amount.toFixed(4)} * alto;
+      transformed.z += cos(uTime * 0.7 + wp.x * 0.5) * r * ${(amount * 0.35).toFixed(4)} * alto;`);
+  };
+  return mat;
+}
+
+// ---------- Pasto en 3D (matas) ----------
+// Cada mata son varias hojas finitas (triángulos) con la base oscura y la punta clara. Van alrededor de la cancha
+// de tierra y detrás de la mesa; también tapan el borde recto entre la tierra y el pasto.
+{
+  const pos = [], col = [];
+  const base = new THREE.Color(0x355f1e), tip = new THREE.Color(0x9cc75a);
+  for (let i = 0; i < 7; i++) {
+    const a = Math.random() * Math.PI * 2, r = Math.random() * 0.05;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r, h = 0.07 + Math.random() * 0.08, w = 0.01 + Math.random() * 0.006;
+    const lean = (Math.random() - 0.5) * 0.08, ry = Math.random() * Math.PI;
+    const dx = Math.cos(ry) * w, dz = Math.sin(ry) * w;
+    pos.push(x - dx, 0, z - dz, x + dx, 0, z + dz, x + lean, h, z + lean * 0.5);
+    col.push(base.r, base.g, base.b, base.r, base.g, base.b, tip.r, tip.g, tip.b);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.computeVertexNormals();
+  const mat = windMaterial(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 0.1);   // la punta se mece ~2 cm
+  // Dónde va pasto: alrededor de la cancha (x ±1,2 m, z de 1,4 a -6,6 m), un poco menos tupido lejos
+  const spots = [];
+  const inLane = (x, z) => Math.abs(x) < 1.12 && z < 1.35 && z > -6.55;
+  for (let n = 0; n < 9000 && spots.length < 6500; n++) {
+    const x = (Math.random() * 2 - 1) * 7.5, z = 1.8 - Math.random() * 9.6;
+    if (inLane(x, z)) continue;
+    spots.push([x, z]);
+  }
+  for (let n = 0; n < 900; n++) {   // borde de la cancha: matas sobre el canto de la tierra
+    const side = Math.random() < 0.5 ? -1 : 1, z = 1.3 - Math.random() * 7.8;
+    spots.push([side * (1.12 + Math.random() * 0.16), z]);
+    if (n % 3 === 0) spots.push([(Math.random() * 2 - 1) * 1.25, -6.5 - Math.random() * 0.18]);   // fondo de la cancha
+  }
+  const grass = new THREE.InstancedMesh(geo, mat, spots.length);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new V3(), tint = new THREE.Color();
+  spots.forEach(([x, z], i) => {
+    q.setFromAxisAngle(new V3(0, 1, 0), Math.random() * Math.PI * 2);
+    const s = 0.8 + Math.random() * 0.5;
+    sc.set(s, s * (0.75 + Math.random() * 0.45), s);
+    m.compose(new V3(x, 0, z), q, sc);
+    grass.setMatrixAt(i, m);
+    grass.setColorAt(i, tint.setHSL(0.24 + Math.random() * 0.05, 0.5, 0.42 + Math.random() * 0.16));
+  });
+  grass.frustumCulled = false;
+  scene.add(grass);
+}
+
+// ---------- Arbustos detrás de la cancha (frente a la ramada) ----------
+const arbustos = [];
+// Cada arbusto es un montón de bolitas de hojas; se mece con el mismo viento (la base queda fija).
+{
+  const greens = [0x3f6b2a, 0x4d7d31, 0x5b8c36, 0x3b6230, 0x6a9640];
+  const leafGeo = new THREE.IcosahedronGeometry(1, 2);
+  const flowerGeo = new THREE.SphereGeometry(1, 8, 6);
+  const flowerMats = [0xd52b1e, 0xf4d03f, 0xffffff].map(c => new THREE.MeshLambertMaterial({ color: c }));
+  const leafMats = greens.map(c => windMaterial(new THREE.MeshLambertMaterial({ color: c }), 0.06, 0));
+  const BUSH_Z = -6.95;
+  for (let i = 0; i < 16; i++) {
+    const bush = new THREE.Group();
+    const x = -4.2 + i * 0.56 + (Math.random() - 0.5) * 0.25, size = 0.2 + Math.random() * 0.12;
+    bush.position.set(x, 0, BUSH_Z + (Math.random() - 0.5) * 0.35);
+    const blobs = 5 + Math.floor(Math.random() * 4);
+    for (let b = 0; b < blobs; b++) {
+      const leaf = new THREE.Mesh(leafGeo, leafMats[Math.floor(Math.random() * leafMats.length)]);
+      const r = size * (0.55 + Math.random() * 0.45);
+      leaf.scale.set(r, r * (0.8 + Math.random() * 0.3), r);
+      leaf.position.set((Math.random() - 0.5) * size * 1.3, size * (0.55 + Math.random() * 0.9), (Math.random() - 0.5) * size * 0.8);
+      leaf.castShadow = true;
+      bush.add(leaf);
+    }
+    if (i % 3 !== 1) for (let f = 0; f < 6; f++) {   // florcitas en algunos arbustos
+      const fl = new THREE.Mesh(flowerGeo, flowerMats[(i + f) % flowerMats.length]);
+      fl.scale.setScalar(0.022);
+      const a = Math.random() * Math.PI * 2;
+      fl.position.set(Math.cos(a) * size * 0.75, size * (0.7 + Math.random() * 0.8), Math.abs(Math.sin(a)) * size * 0.55 + 0.05);
+      bush.add(fl);
+    }
+    bush.userData = { ph: Math.random() * 6.28, f: 0.7 + Math.random() * 0.5 };
+    scene.add(bush);
+    arbustos.push(bush);
+  }
+}
+
+// Movimiento suave del ambiente (bandera, banderines, pasto y arbustos)
 function updateAmbience(t) {
+  windU.uTime.value = t;
+  for (const b of arbustos) {   // cada arbusto se balancea entero un poquito, a su ritmo (las hojas se mecen en el shader)
+    const r = 0.55 + 0.45 * Math.sin(t * 0.45 + b.position.x * 0.18 - b.position.z * 0.12);
+    b.rotation.z = Math.sin(t * b.userData.f + b.userData.ph) * 0.035 * r;
+    b.rotation.x = Math.cos(t * b.userData.f * 0.8 + b.userData.ph) * 0.015 * r;
+  }
   const p = flagGeo.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const x = flagBase[i * 3] + 0.6;   // 0 en el mástil
