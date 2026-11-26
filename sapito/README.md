@@ -21,7 +21,7 @@ Cada partida tiene 10 tejos y se juega de corrido, sin pausas. Los tejos quedan 
 | Acción | PC | Celular |
 |---|---|---|
 | Cargar fuerza y lanzar | Mantener `ESPACIO` o el click, y soltar | Mantener **Lanzar** y soltar |
-| Apuntar | `A` `D` o flechas | botones ◀ ▶ |
+| Apuntar | `A` `D` o flechas, o arrastrar el mouse mientras cargas | botones ◀ ▶, o arrastrar el dedo mientras cargas |
 | Cambiar cámara | `C` | 🎥 |
 | Nueva partida | `R` | ↻ |
 | Mejores puntajes | `T` | 🏆 |

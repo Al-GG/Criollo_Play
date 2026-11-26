@@ -17,17 +17,33 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyC') toggleCam();
 });
 addEventListener('keyup', e => keys[e.code] = false);
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouseDown = false; canvasPointers.clear(); });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouseDown = false; canvasPointers.clear(); drag.id = null; drag.dx = 0; });
 addEventListener('contextmenu', e => e.preventDefault());
 
-// Click / toque sobre la escena = mantener para cargar
+// Click / toque sobre la escena = mantener para cargar. Arrastrar a la derecha o izquierda mientras se mantiene
+// apunta, igual que mantener D o A: mientras más se arrastra desde donde se apretó, más rápido gira (con la misma rampa).
+const DRAG_DEAD = 6, DRAG_FULL = 70;   // píxeles: zona muerta y arrastre que equivale a la tecla a fondo
 const canvasPointers = new Set();
+const drag = { id: null, x0: 0, dx: 0 };
 const cv = renderer.domElement;
-cv.addEventListener('pointerdown', e => { canvasPointers.add(e.pointerId); mouseDown = true; });
-const canvasUp = e => { canvasPointers.delete(e.pointerId); mouseDown = canvasPointers.size > 0; };
+cv.addEventListener('pointerdown', e => {
+  canvasPointers.add(e.pointerId); mouseDown = true;
+  try { cv.setPointerCapture(e.pointerId); } catch (err) {}   // se sigue el arrastre aunque el mouse salga de la ventana
+  if (drag.id === null) { drag.id = e.pointerId; drag.x0 = e.clientX; drag.dx = 0; }
+});
+cv.addEventListener('pointermove', e => { if (e.pointerId === drag.id) drag.dx = e.clientX - drag.x0; });
+const canvasUp = e => {
+  canvasPointers.delete(e.pointerId); mouseDown = canvasPointers.size > 0;
+  if (e.pointerId === drag.id) { drag.id = null; drag.dx = 0; }
+};
 cv.addEventListener('pointerup', canvasUp);
 cv.addEventListener('pointercancel', canvasUp);
-cv.addEventListener('pointerleave', canvasUp);
+cv.addEventListener('lostpointercapture', canvasUp);
+// Cuánto "aprieta" el arrastre: -1 (todo a la izquierda) .. 1 (todo a la derecha)
+function dragAim() {
+  const a = Math.abs(drag.dx);
+  return a <= DRAG_DEAD ? 0 : Math.sign(drag.dx) * Math.min(1, (a - DRAG_DEAD) / (DRAG_FULL - DRAG_DEAD));
+}
 
 // Botones táctiles (solo se ven en pantallas táctiles)
 const isTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
@@ -58,7 +74,8 @@ const canThrow = () => !rankOpen && !round.over && round.thrown < TEJOS_POR_PART
 
 function updateControls(dt) {
   // Puntería con rampa suave
-  const aimT = rankOpen ? 0 : (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+  const keyAim = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+  const aimT = rankOpen ? 0 : clamp(keyAim + dragAim(), -1, 1);   // teclado o arrastre del mouse/dedo
   const step = AIM_RAMP * dt;
   ctl.aimIn += clamp(aimT - ctl.aimIn, -step, step);
   ctl.aim = clamp(ctl.aim + ctl.aimIn * AIM_SPEED * dt, -AIM_MAX, AIM_MAX);
@@ -107,8 +124,8 @@ function updateAimLine() {
 
 // Mensajes
 const startMsg = () => isTouchUI()
-  ? '¡Embócale a la rana!<small>Mantén LANZAR para cargar la fuerza y suelta para tirar · ◀ ▶ para apuntar</small>'
-  : '¡Embócale a la rana!<small>Mantén ESPACIO (o el click) para cargar la fuerza y suelta para tirar · A D para apuntar</small>';
+  ? '¡Embócale a la rana!<small>Mantén LANZAR (o la pantalla) para cargar la fuerza y suelta para tirar · ◀ ▶, o arrastra el dedo mientras cargas, para apuntar</small>'
+  : '¡Embócale a la rana!<small>Mantén ESPACIO (o el click) para cargar la fuerza y suelta para tirar · A D, o arrastra el mouse mientras cargas, para apuntar</small>';
 function showMsg(html) { document.getElementById('msg').innerHTML = html; }
 const toastEl = document.getElementById('toast');
 let toastTimer;

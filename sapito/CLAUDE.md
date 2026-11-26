@@ -22,7 +22,7 @@ Es un juego 3D con three.js (copia local en `js/lib/three.js`, sin build ni npm)
 
 ## Controles
 - Mantener ESPACIO, el click o el botón "Lanzar" carga la fuerza: la barra sube y baja (`POWER_RATE`). Al soltar, se lanza.
-- A/D, flechas o ◀ ▶ apuntan con rampa suave (`AIM_RAMP`), hasta ±6° (`AIM_MAX`). Después de cada tiro la puntería vuelve sola y suave al centro (`AIM_RETURN`, ~1 s); si el jugador apunta mientras vuelve, deja de volver. La barra de puntería (`#aimBar`) se llena desde el centro hacia ese lado, con un degradado de verde a rojo según qué tan lejos se apunta (igual que la de fuerza). En el suelo hay además una línea que muestra solo la dirección, no dónde cae.
+- A/D, flechas o ◀ ▶ apuntan con rampa suave (`AIM_RAMP`), hasta ±6° (`AIM_MAX`). Con el mouse o el dedo: mientras se mantiene apretado para cargar, arrastrar a la derecha o izquierda apunta igual que la tecla (`dragAim`: zona muerta `DRAG_DEAD`, a fondo con `DRAG_FULL` px desde donde se apretó; pasa por la misma rampa). Después de cada tiro la puntería vuelve sola y suave al centro (`AIM_RETURN`, ~1 s); si el jugador apunta mientras vuelve, deja de volver. La barra de puntería (`#aimBar`) se llena desde el centro hacia ese lado, con un degradado de verde a rojo según qué tan lejos se apunta (igual que la de fuerza). En el suelo hay además una línea que muestra solo la dirección, no dónde cae.
 - C cambia de cámara (`CAMS`: jugador / mesa), R empieza una nueva partida y T abre los puntajes.
 
 ## Física del tejo (`js/tejo.js`)
