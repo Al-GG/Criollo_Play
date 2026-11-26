@@ -16,6 +16,8 @@ Es un juego 3D con three.js (copia local en `js/lib/three.js`, sin build ni npm)
   - Molino delante de la rana: **25** puntos.
   - Dos puentes en las esquinas delanteras: **10** puntos.
   - Cinco agujeros (a los lados y atrás): **5** puntos.
+- La rana es de bronce con pátina (`frogTex`): cuerpo sentado, panza de bronce gastado, cabeza ancha, boca abierta pintada con fondo hondo y lengua, ojos saltones dorados que pestañean, buche que respira y patas con dedos. Al embocarle, se traga el tejo con un saltito (`frogGulp`, llamado desde `enterHole`). Es solo dibujo: la física usa `MOUTH` y `FROG_SPHERES`, que no cambian.
+- Aspecto: la cubierta no lleva números pintados; los puntajes flotan sobre cada agujero y sobre la rana como números semitransparentes que miran a la cámara (`pointsLabel`, sprites). El frente del cajón lleva el logo de Criollo Play pintado (`drawKiteLogo` dibuja el volantín en canvas: no se carga el SVG porque con doble click el navegador no deja usarlo como textura).
 - La partida es de **10 tejos** (`TEJOS_POR_PARTIDA`), de corrido: sin mensajes entre tiros y se puede lanzar aunque el anterior se siga moviendo (pausa mínima `THROW_GAP`). Termina cuando se lanzaron los 10 y todo quedó quieto `END_SETTLE` segundos. El puntaje se calcula **según dónde está cada tejo** (`roundData`): si un tejo empuja a otro a un agujero, cuenta. El puntaje es la suma (`roundPoints`; **debe ser igual** a `JUEGOS.sapito.puntaje` en `../servidor/servidor.js`). El tejo que queda en la mesa o en el suelo vale 0.
 
 ## Controles

@@ -68,6 +68,7 @@ function enterHole(tj, type, x, y, z) {
   }
   tj.sink = { t: 0, from: tj.pos.clone(), to: new V3(x, y, z) };
   if (type === 'molino') molinoSpin += 4;
+  if (type === 'rana') frogGulp();   // la rana se lo traga con un saltito
 }
 // Un tejo quieto que otro choca vuelve a moverse (y lo que valga se decide de nuevo cuando pare)
 function wake(tj) {

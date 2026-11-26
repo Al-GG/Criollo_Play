@@ -31,7 +31,7 @@ Mientras mantienes, la barra de fuerza sube y baja: el truco es soltar en el mom
 ## Física
 
 El tejo se lanza en globo y tiene física de verdad:
-- Puede **entrar a la boca** de la rana o **rebotar** en su cabeza.
+- Puede **entrar a la boca** de la rana (que se lo traga con un saltito) o **rebotar** en su cabeza.
 - Las **barandas** de los costados y de atrás lo hacen rebotar, así que un tiro largo puede volver a la mesa.
 - Las **aspas del molino** giran y lo pueden desviar.
 - Los **puentes** tapan la parte de atrás de su agujero.
