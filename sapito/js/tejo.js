@@ -22,6 +22,8 @@ function aireAt(t, out) {
 }
 const aire = { x: 0, z: 0 };
 const SURF_MU = 0.5, FLOOR_MU = 0.8;                 // roce al deslizar en la mesa y en el suelo
+const SAND_MU = 4;                                   // en la arena casi no desliza
+const enArena = p => !!ESC.arena && !inLane(p.x, p.z);   // la cancha de la caleta es de tablas; alrededor, arena
 // Giro: cada choque le da vueltas al tejo según cómo pegó; si cae de canto (ladeado) a la madera, rebota de lado
 const SPIN_HIT = 6;           // rad/s de giro por cada m/s de golpe
 const SPIN_MAX = 22;          // tope de giro (rad/s): unas 3,5 vueltas por segundo
@@ -181,7 +183,7 @@ function stepTejo(tj, dt) {
   }
   if (tj.state === 'flying') stepFlying(tj, dt);
   else if (tj.state === 'sliding') stepSliding(tj, dt, MESA.top + TEJO_H / 2, SURF_MU);
-  else if (tj.state === 'floor') stepSliding(tj, dt, TEJO_H / 2, FLOOR_MU);
+  else if (tj.state === 'floor') stepSliding(tj, dt, TEJO_H / 2, enArena(tj.pos) ? SAND_MU : FLOOR_MU);
 }
 
 function stepFlying(tj, dt) {
@@ -276,8 +278,10 @@ function stepFlying(tj, dt) {
   // Suelo
   if (p.y <= TEJO_H / 2) {
     p.y = TEJO_H / 2;
-    if (v.y < -0.6) { kickSpin(tj, UP, -v.y * 0.5); v.y *= -0.25; v.x *= 0.5; v.z *= 0.5; }
-    else { v.y = 0; tj.state = 'floor'; }
+    if (enArena(p)) {   // en la arena (caleta) el tejo se entierra: no rebota ni rueda
+      v.set(v.x * 0.15, 0, v.z * 0.15); tj.w.multiplyScalar(0.2); tj.state = "floor";
+    } else if (v.y < -0.6) { kickSpin(tj, UP, -v.y * 0.5); v.y *= -0.25; v.x *= 0.5; v.z *= 0.5; }
+    else { v.y = 0; tj.state = "floor"; }
   }
 }
 

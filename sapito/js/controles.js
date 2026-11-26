@@ -15,6 +15,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Space') e.preventDefault();
   if (e.code === 'KeyR' && !modoOpen) openModo();   // elegir modo / partida nueva
   if (e.code === 'KeyC') toggleCam();
+  if (e.code === 'KeyE') nextEscenario();   // recarga con el siguiente escenario
 });
 addEventListener('keyup', e => keys[e.code] = false);
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouseDown = false; canvasPointers.clear(); drag.id = null; drag.dx = 0; });
@@ -74,6 +75,7 @@ document.querySelectorAll('#touch button[data-key]').forEach(btn => {
 });
 document.getElementById('btnReset').addEventListener('click', () => { if (!modoOpen) openModo(); });
 document.getElementById('btnCam').addEventListener('click', toggleCam);
+document.getElementById('btnScene').addEventListener('click', nextEscenario);
 function toggleCam() { camMode = camMode === 'jugador' ? 'mesa' : 'jugador'; }
 
 // Tejos en movimiento (incluye el que va entrando a un agujero). Se puede lanzar aunque el anterior se siga moviendo.

@@ -50,5 +50,6 @@ function ajustarTamano() {
 }
 addEventListener('resize', ajustarTamano);
 ajustarTamano();
+el("place").textContent = `📍 ${ESC.name} · ${ESC.place} · ${HORA.name}`;
 openModo();   // al entrar: elegir práctica o partido
 loop();

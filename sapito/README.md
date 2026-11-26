@@ -26,9 +26,14 @@ Cada turno de 10 tejos se juega de corrido, sin pausas. Los tejos quedan donde c
 | Apuntar | `A` `D` o flechas, o arrastrar el mouse mientras cargas | botones ◀ ▶, o arrastrar el dedo mientras cargas |
 | Cambiar cámara | `C` | 🎥 |
 | Nueva partida | `R` | ↻ |
+| Cambiar escenario | `E` | 🗺 |
 | Mejores puntajes | `T` | 🏆 |
 
 Mientras mantienes, la barra de fuerza sube y baja: el truco es soltar en el momento justo.
+
+## Escenarios
+
+Cada partida sale en un lugar distinto, al azar: la **fonda** dieciochera, un **patio de campo** (casa de adobe con corredor, parrón con uvas, horno de barro y gallinas que picotean), una **caleta** (botes de colores, redes, el mar y gaviotas; el tejo que cae a la arena se entierra) o **Chiloé** (iglesia de madera con tejuelas, palafitos sobre el agua, cerco y ovejas pastando). Además cambia el **momento del día**: día, tarde (atardecer naranjo) o noche (farol sobre la mesa y guirnaldas de ampolletas). Con `E` o el botón 🗺 se cambia de lugar, y `?escenario=caleta` (o `fonda`, `campo`, `chiloe`) lo fija; `?hora=noche` (o `dia`, `tarde`) fija la hora. Mientras eliges el modo, una cámara panorámica muestra el lugar completo.
 
 ## Física
 
@@ -50,7 +55,8 @@ css/estilos.css   estilos
 img/sapito.svg    ícono
 js/
   lib/three.js    three.js (copia local)
-  escena.js       render, cámaras, luces, cancha y ramada de fonda
+  escena.js       escenario que toca, render, cámaras, luces, suelo y cancha
+  lugares.js      arma cada lugar: fonda, patio de campo, caleta y Chiloé (y las luces de noche)
   mesa.js         mesa con agujeros, rana, molino y puentes (medidas reales)
   tejo.js         lanzamiento y física del tejo
   controles.js    apuntar, cargar fuerza, botones táctiles
