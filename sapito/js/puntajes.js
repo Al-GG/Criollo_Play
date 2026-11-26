@@ -16,25 +16,24 @@ const RANK_SERVER = '';                 // dirección fija del backend (vacío =
 // Puntaje de una partida. Debe ser igual a la fórmula del servidor (JUEGOS.sapito.puntaje).
 const roundPoints = d => d.rana * POINTS.rana + d.molino * POINTS.molino + d.puente * POINTS.puente + d.agujero * POINTS.agujero;
 
-const round = { thrown: 0, counts: { rana: 0, molino: 0, puente: 0, agujero: 0 }, results: [],
-  over: false, result: null, saved: false, waitNext: 0 };
+const round = { thrown: 0, over: false, result: null, saved: false, waitNext: 0, settle: 0 };
 let rankOpen = false;
+const END_SETTLE = 1.0;   // segundos con todo quieto antes de cerrar la partida
 
-const RESULT_TEXT = {
-  rana: ['🐸 ¡RANA! +50', 'rana'], molino: ['Molino +25', 'molino'], puente: ['Puente +10', 'puente'],
-  agujero: ['Agujero +5', 'agujero'], mesa: ['Quedó en la mesa', 'nada'], suelo: ['Al suelo', 'nada'],
-};
-// Llamada por js/tejo.js cuando un tejo termina (entró, quedó en la mesa o cayó al suelo)
-function onTejoDone(tj) {
-  if (round.over) return;
-  if (POINTS[tj.result]) round.counts[tj.result]++;
-  round.results.push(tj.result);
-  const [txt, cls] = RESULT_TEXT[tj.result];
-  showToast(txt, cls);
-  round.waitNext = 0.7;
-  if (round.results.length >= TEJOS_POR_PARTIDA) setTimeout(endRound, 1300);
+// El puntaje sale de dónde está cada tejo ahora: un tejo que quedó en la mesa y otro lo empuja a un agujero, cuenta
+function roundData() {
+  const d = { rana: 0, molino: 0, puente: 0, agujero: 0 };
+  for (const tj of tejos) if ((tj.state === 'in' || tj.state === 'done') && d[tj.result] !== undefined) d[tj.result]++;
+  return d;
 }
-const roundData = () => ({ ...round.counts });
+// Llamada por js/tejo.js cuando un tejo se detiene o entra. Sin mensajes: el juego sigue fluido.
+function onTejoDone(tj) {}
+// Al lanzar los 10 tejos y quedar todo quieto un momento, termina la partida
+function updateRound(dt) {
+  if (round.over || round.thrown < TEJOS_POR_PARTIDA || tejoMoving()) { round.settle = 0; return; }
+  round.settle += dt;
+  if (round.settle >= END_SETTLE) endRound();
+}
 
 function endRound() {
   if (round.over) return;
@@ -46,8 +45,7 @@ function endRound() {
 }
 function newRound() {
   clearTejos();
-  round.thrown = 0; round.results = []; round.over = false; round.result = null; round.waitNext = 0;
-  for (const k in round.counts) round.counts[k] = 0;
+  round.thrown = 0; round.over = false; round.result = null; round.waitNext = 0; round.settle = 0;
   ctl.charging = false; ctl.power = 0; ctl.aim = 0; ctl.aimIn = 0; ctl.aimReset = false;
   closeRanking();
   showMsg(startMsg());

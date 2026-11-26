@@ -16,7 +16,7 @@ Es un juego 3D con three.js (copia local en `js/lib/three.js`, sin build ni npm)
   - Molino delante de la rana: **25** puntos.
   - Dos puentes en las esquinas delanteras: **10** puntos.
   - Cinco agujeros (a los lados y atrás): **5** puntos.
-- La partida es de **10 tejos** (`TEJOS_POR_PARTIDA`). El puntaje es la suma (`roundPoints`; **debe ser igual** a `JUEGOS.sapito.puntaje` en `../servidor/servidor.js`). El tejo que queda en la mesa o en el suelo vale 0.
+- La partida es de **10 tejos** (`TEJOS_POR_PARTIDA`), de corrido: sin mensajes entre tiros y se puede lanzar aunque el anterior se siga moviendo (pausa mínima `THROW_GAP`). Termina cuando se lanzaron los 10 y todo quedó quieto `END_SETTLE` segundos. El puntaje se calcula **según dónde está cada tejo** (`roundData`): si un tejo empuja a otro a un agujero, cuenta. El puntaje es la suma (`roundPoints`; **debe ser igual** a `JUEGOS.sapito.puntaje` en `../servidor/servidor.js`). El tejo que queda en la mesa o en el suelo vale 0.
 
 ## Controles
 - Mantener ESPACIO, el click o el botón "Lanzar" carga la fuerza: la barra sube y baja (`POWER_RATE`). Al soltar, se lanza.
@@ -28,7 +28,9 @@ Es un juego 3D con three.js (copia local en `js/lib/three.js`, sin build ni npm)
 - Se simula con 10 pasos por cuadro. El tejo entra a la boca si cruza el plano de la boca dentro de la elipse. Rebota en la cabeza y el cuerpo de la rana (`FROG_SPHERES`), en las aspas del molino (que giran: `molinoAngle`), en el tablero de los puentes (que tapa la parte de atrás del agujero), en las barandas (`collideWalls`: cajas, rebote `WALL_E`; si queda sobre el borde se ladea y cae) y en los costados del cajón. Tope de seguridad: ningún tejo se mueve más de 8 s.
 - Al caer en la cubierta: si está dentro de un agujero, entra; si no, pega seco (pierde el 70% de la velocidad horizontal) y desliza con roce (`SURF_MU`). Deslizando también puede entrar a un agujero o caerse por el borde.
 - Giro (`tj.q` orientación, `tj.w` velocidad de giro): cada choque llama `kickSpin` (eje = normal del choque × velocidad, fuerza `SPIN_HIT`, tope `SPIN_MAX`). Si cae a la madera ladeado más de `EDGE_TILT` (25°), cae de canto: rebota de lado hacia la punta baja y se endereza un poco. Apoyado se asienta hasta quedar plano. Al caerse por el borde de la mesa se va de punta.
-- Al terminar, cada tejo llama `onTejoDone(tj)` con `tj.result`: `rana`, `molino`, `puente`, `agujero`, `mesa` o `suelo`.
+- Los tejos quedan donde cayeron: en la mesa, en el suelo o **a la vista dentro del agujero** (apilados si caen varios en el mismo). Solo el de la rana desaparece (se lo tragó).
+- Choques entre tejos (`collideTejos`, rebote `TT_E`): de lado se reparten el golpe (misma masa) y uno puede caer encima de otro (`landOn`). Un tejo quieto que recibe un golpe se despierta (`wake`) y vuelve a deslizar. La física avanza todos los tejos juntos, paso a paso (`stepTejos`).
+- `tj.result` queda en `rana`, `molino`, `puente`, `agujero`, `mesa` o `suelo` (`null` mientras se mueve). `onTejoDone(tj)` se llama cuando un tejo para o entra.
 
 ## Probar
 - Doble click en `index.html`. Para jugar con ranking: `../servidor/iniciar.bat` y abrir `http://localhost:3000/sapito/`.

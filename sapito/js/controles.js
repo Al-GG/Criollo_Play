@@ -51,9 +51,10 @@ document.getElementById('btnReset').addEventListener('click', () => { if (!rankO
 document.getElementById('btnCam').addEventListener('click', toggleCam);
 function toggleCam() { camMode = camMode === 'jugador' ? 'mesa' : 'jugador'; }
 
-// Se puede lanzar cuando no hay otro tejo en movimiento, quedan tejos y no hay una ventana abierta
+// Tejos en movimiento (incluye el que va entrando a un agujero). Se puede lanzar aunque el anterior se siga moviendo.
 const tejoMoving = () => tejos.some(t => t.state === 'flying' || t.state === 'sliding' || t.state === 'floor' || t.state === 'in');
-const canThrow = () => !rankOpen && !round.over && round.thrown < TEJOS_POR_PARTIDA && !tejoMoving() && round.waitNext <= 0;
+const THROW_GAP = 0.35;   // pausa mínima entre un tiro y el siguiente (s)
+const canThrow = () => !rankOpen && !round.over && round.thrown < TEJOS_POR_PARTIDA && round.waitNext <= 0;
 
 function updateControls(dt) {
   // Puntería con rampa suave
@@ -87,6 +88,7 @@ function throwTejo(power, aim) {
   round.thrown++;
   ctl.lastPower = power;
   ctl.aimReset = true;   // la puntería vuelve al centro para el próximo tejo
+  round.waitNext = THROW_GAP;
   showMsg('');
 }
 

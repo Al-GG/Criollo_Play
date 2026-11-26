@@ -46,8 +46,21 @@ const onMesa = p => Math.abs(p.x - MESA.x) < MESA.half && Math.abs(p.z - MESA.z)
 function enterHole(tj, type, x, y, z) {
   tj.state = 'in';
   tj.result = type;
+  if (type !== 'rana') {
+    // Queda a la vista dentro del agujero; si ya hay otros en el mismo, se apila encima
+    const n = tejos.filter(t => t !== tj && t.sink && Math.hypot(t.sink.to.x - x, t.sink.to.z - z) < 0.03).length;
+    y = MESA.top - 0.04 + Math.min(n, 3) * TEJO_H;
+    x += (Math.random() - 0.5) * 0.012; z += (Math.random() - 0.5) * 0.012;
+  }
   tj.sink = { t: 0, from: tj.pos.clone(), to: new V3(x, y, z) };
   if (type === 'molino') molinoSpin += 4;
+}
+// Un tejo quieto que otro choca vuelve a moverse (y lo que valga se decide de nuevo cuando pare)
+function wake(tj) {
+  if (tj.state === 'mesa') tj.state = 'sliding';
+  else if (tj.state === 'suelo') tj.state = 'floor';
+  else return;
+  tj.result = null; tj.still = 0; tj.age = 0;
 }
 function finish(tj, state) { tj.state = state; tj.result = state; tj.vel.set(0, 0, 0); tj.w.set(0, 0, 0); }
 
@@ -124,7 +137,10 @@ function stepTejo(tj, dt) {
     tj.sink.t += dt / 0.25;
     tj.pos.lerpVectors(tj.sink.from, tj.sink.to, Math.min(1, tj.sink.t));
     tj.q.slerp(tj.result === 'rana' ? SINK_Q_RANA : SINK_Q, Math.min(1, dt * 12));   // se va de punta hacia adentro
-    if (tj.sink.t >= 1) { tj.mesh.visible = false; tj.state = 'done'; onTejoDone(tj); }
+    if (tj.sink.t >= 1) {
+      if (tj.result === 'rana') tj.mesh.visible = false;   // se lo tragó la rana
+      tj.state = 'done'; onTejoDone(tj);
+    }
     return;
   }
   // Giro: se aplica la velocidad de giro; en el aire se mantiene, apoyado se asienta hasta quedar plano
@@ -266,21 +282,69 @@ function syncTejo(tj) {
   tj.mesh.quaternion.copy(tj.q);
 }
 
-function stepTejos(dt, steps) {
-  for (const tj of tejos) {
-    if (tj.state === 'done' || tj.state === 'mesa' || tj.state === 'suelo') continue;
-    for (let i = 0; i < steps; i++) {
-      stepTejo(tj, dt / steps);
-      if (tj.state === 'done' || tj.state === 'mesa' || tj.state === 'suelo') break;
+// ---------- Choques entre tejos ----------
+// Los tejos son discos iguales: se empujan de lado (choque con rebote TT_E) o uno cae encima del otro.
+// Un tejo quieto (en la mesa o en el suelo) que recibe un golpe se despierta y vuelve a deslizar.
+const TT_E = 0.55;
+const isMoving = s => s === 'flying' || s === 'sliding' || s === 'floor' || s === 'in';
+const canHit = tj => tj.state === 'flying' || tj.state === 'sliding' || tj.state === 'floor' || tj.state === 'mesa' || tj.state === 'suelo';
+function landOn(top, bot, d) {
+  const golpe = Math.abs(top.vel.y - bot.vel.y);
+  top.pos.y = bot.pos.y + TEJO_H;
+  bot.vel.x += top.vel.x * 0.35; bot.vel.z += top.vel.z * 0.35;   // el de abajo sale empujado
+  top.vel.x *= 0.6; top.vel.z *= 0.6;
+  top.vel.y = Math.abs(top.vel.y) * 0.25;
+  // Si quedó casi apoyado encima, se resbala hacia afuera (no se quedan apilados en la mesa)
+  const ox = d > 1e-4 ? (top.pos.x - bot.pos.x) / d : Math.random() - 0.5, oz = d > 1e-4 ? (top.pos.z - bot.pos.z) / d : Math.random() - 0.5;
+  if (top.vel.y < 0.3) { top.vel.x += ox * 0.3; top.vel.z += oz * 0.3; top.vel.y = Math.max(top.vel.y, 0.12); }
+  if (top.state !== 'flying') top.state = 'flying';
+  wake(bot);
+  kickSpin(top, UP, golpe * 0.8 + 0.3);
+}
+function collideTejos() {
+  for (let i = 0; i < tejos.length; i++) {
+    const a = tejos[i];
+    if (!canHit(a)) continue;
+    for (let j = i + 1; j < tejos.length; j++) {
+      const b = tejos[j];
+      if (!canHit(b) || (!isMoving(a.state) && !isMoving(b.state))) continue;
+      const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, d = Math.hypot(dx, dz);
+      if (d >= 2 * TEJO_R) continue;
+      const dy = b.pos.y - a.pos.y;
+      if (Math.abs(dy) >= TEJO_H * 1.2) {   // uno viene de arriba
+        const [top, bot] = dy > 0 ? [b, a] : [a, b];
+        if (Math.abs(dy) < TEJO_H * 2.5 && top.vel.y < bot.vel.y && d < 2 * TEJO_R * 0.9) landOn(top, bot, d);
+        continue;
+      }
+      // Choque de lado: se separan y se reparten el golpe (misma masa)
+      const nx = d > 1e-6 ? dx / d : 1, nz = d > 1e-6 ? dz / d : 0, over = (2 * TEJO_R - d) / 2;
+      a.pos.x -= nx * over; a.pos.z -= nz * over; b.pos.x += nx * over; b.pos.z += nz * over;
+      const vrel = (a.vel.x - b.vel.x) * nx + (a.vel.z - b.vel.z) * nz;
+      if (vrel <= 0) continue;
+      const imp = (1 + TT_E) / 2 * vrel;
+      a.vel.x -= imp * nx; a.vel.z -= imp * nz; b.vel.x += imp * nx; b.vel.z += imp * nz;
+      wake(a); wake(b);
+      tmpN.set(nx, 0, nz);
+      kickSpin(b, tmpN, vrel * 0.4); kickSpin(a, tmpN.negate(), vrel * 0.4);
     }
+  }
+}
+
+function stepTejos(dt, steps) {
+  const h = dt / steps;
+  for (let i = 0; i < steps; i++) {
+    for (const tj of tejos) if (isMoving(tj.state)) stepTejo(tj, h);
+    collideTejos();
+  }
+  for (const tj of tejos) {
     // Si se va muy lejos (no debería), cuenta como al suelo
     if ((tj.state === 'flying' || tj.state === 'floor') && (tj.pos.z < -12 || Math.abs(tj.pos.x) > 6)) {
       finish(tj, 'suelo'); tj.mesh.visible = false; onTejoDone(tj);
     }
-    // Tope de seguridad: ningún tejo se mueve más de 8 s (así nunca se traba la partida)
-    tj.age = (tj.age || 0) + dt;
-    if (tj.age > 8 && tj.state !== 'in' && tj.state !== 'done' && tj.state !== 'mesa' && tj.state !== 'suelo') {
-      finish(tj, onMesa(tj.pos) && tj.pos.y > MESA.top - 0.01 ? 'mesa' : 'suelo'); onTejoDone(tj);
+    // Tope de seguridad: ningún tejo se mueve más de 8 s seguidos (así nunca se traba la partida)
+    if (isMoving(tj.state) && tj.state !== 'in') {
+      tj.age = (tj.age || 0) + dt;
+      if (tj.age > 8) { finish(tj, onMesa(tj.pos) && tj.pos.y > MESA.top - 0.01 ? 'mesa' : 'suelo'); onTejoDone(tj); }
     }
     syncTejo(tj);
   }

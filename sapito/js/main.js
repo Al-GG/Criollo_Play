@@ -10,7 +10,7 @@ function updateHud() {
   el('tejos').textContent = '●'.repeat(left) + '○'.repeat(round.thrown);
   el('tejosN').textContent = left;
   el('pts').textContent = roundPoints(round.over ? round.result : roundData());
-  const c = round.counts;
+  const c = round.over ? round.result : roundData();
   el('counts').textContent = `🐸 ${c.rana} · Molino ${c.molino} · Puente ${c.puente} · Agujeros ${c.agujero}`;
   // Barra de fuerza
   el('power').classList.toggle('on', ctl.charging);
@@ -31,6 +31,7 @@ function loop() {
   const dt = Math.min(clock.getDelta(), 0.05);
   time += dt;
   round.waitNext = Math.max(0, round.waitNext - dt);
+  updateRound(dt);
   updateControls(dt);
   updateMesa(dt);
   stepTejos(dt, 10);   // 10 pasos por cuadro: el tejo va rápido y los agujeros son chicos

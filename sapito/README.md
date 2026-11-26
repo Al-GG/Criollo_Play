@@ -14,7 +14,7 @@ Segundo juego de [**Criollo Play**](../README.md): **el juego de la rana** (o de
 | Agujeros (los otros cinco) | 5 |
 | Queda en la mesa o cae al suelo | 0 |
 
-Cada partida tiene 10 tejos. Al terminar, escribes tu nombre y entras al ranking.
+Cada partida tiene 10 tejos y se juega de corrido, sin pausas. Los tejos quedan donde cayeron y **los nuevos pueden chocar a los anteriores**: si empujas un tejo de la mesa a un agujero, también cuenta. Al terminar, escribes tu nombre y entras al ranking.
 
 ## Controles
 
