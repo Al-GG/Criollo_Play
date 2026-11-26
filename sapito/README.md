@@ -24,7 +24,7 @@ Cada turno de 10 tejos se juega de corrido, sin pausas. Los tejos quedan donde c
 |---|---|---|
 | Cargar fuerza y lanzar | Mantener `ESPACIO` o el click, y soltar | Mantener **Lanzar** y soltar |
 | Apuntar | `A` `D` o flechas, o arrastrar el mouse mientras cargas | botones ◀ ▶, o arrastrar el dedo mientras cargas |
-| Cambiar cámara | `C` | 🎥 |
+| Cambiar cámara (juego, detrás del personaje o cerca de la mesa) | `C` | 🎥 |
 | Nueva partida | `R` | ↻ |
 | Cambiar escenario | `E` | 🗺 |
 | Mejores puntajes | `T` | 🏆 |
@@ -34,6 +34,10 @@ Mientras mantienes, la barra de fuerza sube y baja: el truco es soltar en el mom
 ## Escenarios
 
 Cada partida sale en un lugar distinto, al azar: la **fonda** dieciochera, un **patio de campo** (casa de adobe con corredor, parrón con uvas, horno de barro y gallinas que picotean), una **caleta** (botes de colores, redes, el mar y gaviotas; el tejo que cae a la arena se entierra) o **Chiloé** (iglesia de madera con tejuelas, palafitos sobre el agua, cerco y ovejas pastando). Además cambia el **momento del día**: día, tarde (atardecer naranjo) o noche (farol sobre la mesa y guirnaldas de ampolletas). Con `E` o el botón 🗺 se cambia de lugar, y `?escenario=caleta` (o `fonda`, `campo`, `chiloe`) lo fija; `?hora=noche` (o `dia`, `tarde`) fija la hora. Mientras eliges el modo, una cámara panorámica muestra el lugar completo.
+
+## Personajes
+
+Al empezar cada turno, el que va a tirar **saluda a la cámara**, se da vuelta hacia la rana y la cámara pasa por detrás. Un click o ESPACIO se salta el saludo. Al cargar la fuerza echa el brazo atrás y al soltar lanza. En el partido el rival tiene su propio personaje (la Tía Juanita, Don Lucho y el Campeón con su chupalla) y espera a un costado mientras tiras.
 
 ## Física
 
@@ -62,6 +66,7 @@ js/
   controles.js    apuntar, cargar fuerza, botones táctiles
   puntajes.js     partida de 10 tejos y ranking (habla con el backend)
   partido.js      modos, partido de 3 turnos contra un rival de la compu y marcador
+  personaje.js    los personajes que lanzan y el saludo al empezar cada turno
   main.js         ciclo principal y HUD
 ```
 

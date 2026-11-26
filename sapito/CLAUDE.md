@@ -6,7 +6,7 @@ Es un juego 3D con three.js (copia local en `js/lib/three.js`, sin build ni npm)
 ## Estructura
 - `index.html`: HUD, barra de fuerza, botones, panel de fin de partida y el cargador de scripts.
 - `js/*.js` son **scripts clásicos (no módulos)** que comparten variables globales. El orden de carga importa:
-  `lib/three.js` → `escena` (escenario que toca, render, cámaras, luces, suelo y cancha, viento visual) → `lugares` (arma el lugar: fonda, patio de campo, caleta o Chiloé; de noche agrega farol y guirnaldas) → `mesa` (medidas, agujeros, rana, molino, puentes) → `tejo` (lanzamiento y física) → `controles` (apuntar, cargar fuerza, táctil) → `puntajes` (partida de 10 tejos y ranking) → `partido` (modos, turnos, rival de la compu, marcador) → `main` (ciclo `loop()`).
+  `lib/three.js` → `escena` (escenario que toca, render, cámaras, luces, suelo y cancha, viento visual) → `lugares` (arma el lugar: fonda, patio de campo, caleta o Chiloé; de noche agrega farol y guirnaldas) → `mesa` (medidas, agujeros, rana, molino, puentes) → `tejo` (lanzamiento y física) → `controles` (apuntar, cargar fuerza, táctil) → `puntajes` (partida de 10 tejos y ranking) → `partido` (modos, turnos, rival de la compu, marcador) → `personaje` (quien lanza, saludo al empezar cada turno) → `main` (ciclo `loop()`).
 - `css/estilos.css`: estilos. `img/sapito.svg`: ícono de la pestaña.
 - No declarar globales con nombres reservados del navegador (`top`, `name`, `status`, etc.) ni repetir nombres entre archivos.
 
@@ -33,11 +33,16 @@ Es un juego 3D con three.js (copia local en `js/lib/three.js`, sin build ni npm)
 - Marcador (`#marcador`): en partido reemplaza al logo de arriba a la derecha (`body.partido`).
 - Multijugador (pendiente): el rival será el otro jugador; solo hay que reemplazar `rivalThink` por los tiros que lleguen por la red.
 
+## Personajes (`js/personaje.js`)
+- `buildCharacter` es el muñeco articulado de Volantines (mira hacia −z), con cara, jockey o chupalla y un tejo en la mano derecha. `rigs.jugador` y, en partido, `rigs.rival` (ropa según el nivel, `LOOK_RIVAL`; el Campeón con chupalla). Pensado para el multijugador: cada jugador tiene su personaje.
+- Al empezar cada turno (`startIntro`, llamada desde `newRound`): el que tira se para en la raya (`RAYA_POS`) mirando a la cámara `CAMS.saludo`, saluda con la mano, se da vuelta hacia la rana y la cámara baja a la de juego. Dura ~3,5 s (`INTRO`); mientras tanto `canThrow()` es falso. Un click / ESPACIO la salta sin lanzar. El mensaje del turno se muestra después del saludo (`intro.msg`). El otro espera a un costado (`ESPERA_POS`).
+- Al cargar, el brazo derecho va hacia atrás según `ctl.power`; al lanzar (`personajeLanzo`) lo trae adelante en globo. Desde la cámara de juego el personaje no tapa la mesa.
+
 ## Controles
 - Mantener ESPACIO, el click o el botón "Lanzar" carga la fuerza: la barra sube y baja (`POWER_RATE`). Al soltar, se lanza.
 - Al empezar una partida sale el mensaje de inicio: el primer click / ESPACIO / toque solo lo cierra (`ctl.ready`); recién después de soltar se puede cargar. Así no sale un tiro sin querer al hacer click para empezar.
 - A/D, flechas o ◀ ▶ apuntan con rampa suave (`AIM_RAMP`), hasta ±6° (`AIM_MAX`). Con el mouse o el dedo: mientras se mantiene apretado para cargar, arrastrar a la derecha o izquierda apunta igual que la tecla (`dragAim`: zona muerta `DRAG_DEAD`, a fondo con `DRAG_FULL` px desde donde se apretó; pasa por la misma rampa). Después de cada tiro la puntería vuelve sola y suave al centro (`AIM_RETURN`, ~1 s); si el jugador apunta mientras vuelve, deja de volver. La barra de puntería (`#aimBar`) se llena desde el centro hacia ese lado, con un degradado de verde a rojo según qué tan lejos se apunta (igual que la de fuerza). En el suelo hay además una línea que muestra solo la dirección, no dónde cae.
-- C cambia de cámara (`CAMS`: jugador / mesa), R empieza una nueva partida y T abre los puntajes.
+- C o 🎥 rota entre cámaras (`CAM_ORDEN`: jugador → espalda, detrás del personaje (`CAMS.espalda`, en js/personaje.js) → mesa; sale un aviso con el nombre), R empieza una nueva partida y T abre los puntajes.
 - Botones táctiles (`setTouchUI`): siguen al último control usado. Tocar la pantalla los muestra; mover el mouse (más de 3 px) o apretar una tecla los esconde (y suelta las teclas que quedaran apretadas). También cambian si el navegador pasa de modo celular a PC (`matchMedia("(pointer: coarse)")`).
 
 ## Física del tejo (`js/tejo.js`)

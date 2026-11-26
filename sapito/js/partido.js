@@ -51,12 +51,14 @@ modoEl.querySelectorAll('[data-modo]').forEach(b => b.addEventListener('click', 
 
 function startPractice() {
   match.mode = 'practica'; match.phase = 'idle';
+  setRival(null);
   document.body.classList.remove('partido');
   newRound();
 }
 function startMatch(nivel) {
   const r = RIVALES[nivel];
   match.mode = 'partido'; match.nivel = nivel;
+  setRival(nivel);   // su personaje (js/personaje.js)
   match.players = [{ name: 'Tú', human: true, turns: [] }, { name: r.name, human: false, turns: [] }];
   match.turn = 0; match.idx = 0;
   document.body.classList.add('partido');

@@ -76,12 +76,18 @@ document.querySelectorAll('#touch button[data-key]').forEach(btn => {
 document.getElementById('btnReset').addEventListener('click', () => { if (!modoOpen) openModo(); });
 document.getElementById('btnCam').addEventListener('click', toggleCam);
 document.getElementById('btnScene').addEventListener('click', nextEscenario);
-function toggleCam() { camMode = camMode === 'jugador' ? 'mesa' : 'jugador'; }
+// C o 🎥: rota entre las cámaras (la de detrás del personaje está en js/personaje.js)
+const CAM_ORDEN = [['jugador', 'Juego'], ['espalda', 'Detrás del personaje'], ['mesa', 'Cerca de la mesa']];
+function toggleCam() {
+  const i = (CAM_ORDEN.findIndex(c => c[0] === camMode) + 1) % CAM_ORDEN.length;
+  camMode = CAM_ORDEN[i][0];
+  showToast('🎥 ' + CAM_ORDEN[i][1]);
+}
 
 // Tejos en movimiento (incluye el que va entrando a un agujero). Se puede lanzar aunque el anterior se siga moviendo.
 const tejoMoving = () => tejos.some(t => t.state === 'flying' || t.state === 'sliding' || t.state === 'floor' || t.state === 'in');
 const THROW_GAP = 0.35;   // pausa mínima entre un tiro y el siguiente (s)
-const canThrow = () => !uiBlocked() && !round.over && round.thrown < TEJOS_POR_PARTIDA && round.waitNext <= 0;
+const canThrow = () => !uiBlocked() && !intro.active && !round.over && round.thrown < TEJOS_POR_PARTIDA && round.waitNext <= 0;
 
 function updateControls(dt) {
   if (!isHumanTurn()) return;   // turno del rival: él maneja las barras (js/partido.js)
@@ -121,6 +127,7 @@ function updateControls(dt) {
 }
 function throwTejo(power, aim) {
   launchTejo(power, aim, currentTejoMat());
+  personajeLanzo();   // el personaje hace el gesto de lanzar
   round.thrown++;
   ctl.lastPower = power;
   ctl.aimReset = true;   // la puntería vuelve al centro para el próximo tejo

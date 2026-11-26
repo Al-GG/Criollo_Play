@@ -51,6 +51,7 @@ function newRound() {
   ctl.ready = true; ctl.sawPress = false;   // se llega aquí eligiendo el modo (un click en un botón): ya se puede tirar
   closeRanking();
   showMsg(startMsg());
+  startIntro();   // el que tira saluda a la cámara y se da vuelta (js/personaje.js)
 }
 
 // ---------- Conexión con el backend ----------

@@ -78,7 +78,7 @@ const CAMS = {
 };
 const VISTA_BASE = CAMS.vista.pos.clone();
 // La panorámica se usa mientras se elige el modo o se ve el resultado final (modoOpen y rankOpen están en partido.js / puntajes.js)
-const camWanted = () => ((typeof modoOpen !== 'undefined' && modoOpen) || (rankOpen && round.over) ? 'vista' : camMode);
+const camWanted = () => (typeof intro !== 'undefined' && intro.cam) || ((typeof modoOpen !== 'undefined' && modoOpen) || (rankOpen && round.over) ? 'vista' : camMode);   // intro: presentación del turno (js/personaje.js)
 let camMode = 'jugador';
 const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.02, 160);
 const camPos = CAMS.vista.pos.clone(), camLook = CAMS.vista.look.clone();   // parte mostrando el lugar

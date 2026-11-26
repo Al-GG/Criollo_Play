@@ -34,6 +34,7 @@ function loop() {
   updateRound(dt);
   updatePartido(dt);
   updateControls(dt);
+  updatePersonajes(dt);
   updateMesa(dt);
   stepTejos(dt, 10);   // 10 pasos por cuadro: el tejo va rápido y los agujeros son chicos
   updateAimLine();
