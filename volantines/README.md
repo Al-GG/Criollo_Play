@@ -1,8 +1,8 @@
 # Volantines · Criollo Play 🪁
 
-Primer juego de **Criollo Play**, plataforma de juegos tradicionales chilenos (trabajo universitario, 3 juegos). Juego 3D para elevar volantines y competir en una comisión, como en las Fiestas Patrias chilenas. Corre directo en el navegador, en PC y en celular.
+Primer juego de [**Criollo Play**](../README.md), plataforma de juegos tradicionales chilenos (trabajo universitario, 3 juegos). Juego 3D para elevar volantines y competir en una comisión, como en las Fiestas Patrias chilenas. Corre directo en el navegador, en PC y en celular.
 
-**Jugar en línea:** https://al-gg.github.io/Criollo_Play/
+**Jugar en línea:** https://al-gg.github.io/Criollo_Play/volantines/
 
 ## De qué se trata
 
@@ -34,7 +34,7 @@ Todos los controles responden con una rampa suave, así que el volantín nunca r
 - **Seis escenarios chilenos:** campo, bosque, desierto, playa, ciudad y cerros. Sale uno al azar en cada partida.
 - **Ambiente:** hora del día al azar (mañana, mediodía o atardecer), banderas chilenas que flamean con el viento, bandadas de pájaros y un barco en el horizonte cuando hay mar.
 - **Multijugador:** un jugador crea una sala (código `VOLA-1234`) y los demás se unen. La conexión va directo entre navegadores (WebRTC con PeerJS) y no necesita servidor propio.
-- **Ranking de puntajes máximos** con backend propio (Node.js + SQLite, ver [servidor/](servidor/README.md)). Si no hay servidor, los récords se guardan en el navegador.
+- **Ranking de puntajes máximos** con backend propio (Node.js + SQLite, ver [servidor/](../servidor/README.md)). Si no hay servidor, los récords se guardan en el navegador.
 - **Funciona sin internet** (salvo el multijugador y el ranking en línea) y se abre con doble click, sin instalar nada.
 
 ## Tecnologías
@@ -64,7 +64,7 @@ js/
   red.js          multijugador
   puntajes.js     partida de 3 minutos y ranking (habla con el backend)
   main.js         dibujo de cada cuadro y ciclo principal
-servidor/         backend de puntajes (Node.js + SQLite)
+../servidor/      backend de puntajes de Criollo Play (Node.js + SQLite)
   servidor.js     API de puntajes y servidor de los archivos del juego
   prueba.js       pruebas automáticas de la API
   iniciar.bat     inicia el servidor con doble click
@@ -76,8 +76,8 @@ Los archivos son scripts clásicos que comparten variables y se cargan en ese or
 ## Cómo ejecutarlo
 
 - **PC, solo el juego:** descarga el repositorio y abre `index.html` con doble click. Los récords quedan en el navegador.
-- **Con ranking:** inicia el backend (`servidor/iniciar.bat` o `npm start` en `servidor/`) y abre http://localhost:3000. Para compartirlo por internet hay un túnel gratuito; los pasos están en [servidor/README.md](servidor/README.md).
-- **Celular:** entra al enlace de GitHub Pages (ahí los récords quedan en el celular, porque GitHub Pages no corre el backend). Con el backend iniciado en el PC, también puedes abrir la dirección `http://IP-DEL-PC:3000` que muestra su consola, conectado a la misma red Wi-Fi.
+- **Con ranking:** inicia el backend (`../servidor/iniciar.bat`) y abre http://localhost:3000/volantines/. Para compartirlo por internet hay un túnel gratuito; los pasos están en [servidor/README.md](../servidor/README.md).
+- **Celular:** entra al enlace de GitHub Pages (ahí los récords quedan en el celular, porque GitHub Pages no corre el backend). Con el backend iniciado en el PC, también puedes abrir la dirección `http://IP-DEL-PC:3000/volantines/`, conectado a la misma red Wi-Fi.
 
 ## Créditos
 

@@ -165,6 +165,11 @@ function archivo(req, res, url) {
   const oculto = relativa.startsWith('..') || path.isAbsolute(relativa)
     || relativa.split(path.sep).some(p => p.startsWith('.') || p === 'servidor');
   if (oculto) { res.writeHead(404); return res.end('No existe'); }
+  // Carpeta sin "/" al final (ej. /volantines): redirigir, para que las rutas relativas del juego funcionen
+  if (!ruta.endsWith('/') && fs.statSync(completa, { throwIfNoEntry: false })?.isDirectory()) {
+    res.writeHead(301, { Location: url.pathname + '/' + url.search });
+    return res.end();
+  }
   fs.readFile(completa, (err, contenido) => {
     if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('No existe'); }
     res.writeHead(200, { 'Content-Type': TIPOS[path.extname(completa).toLowerCase()] || 'application/octet-stream' });

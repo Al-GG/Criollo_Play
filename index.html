@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Criollo Play · Juegos tradicionales chilenos</title>
+<link rel="icon" type="image/svg+xml" href="volantines/img/volantin.svg">
+<style>
+  :root { --azul: #0039a6; --rojo: #d52b1e; --amarillo: #ffd23f; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: system-ui, sans-serif; color: #fff; text-align: center;
+    background: linear-gradient(180deg, #3d8fd6 0%, #87c5ea 55%, #bfe3f5 100%) fixed;
+    padding: calc(24px + env(safe-area-inset-top, 0px)) 16px calc(32px + env(safe-area-inset-bottom, 0px));
+  }
+  header { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-bottom: 28px; }
+  .logo { display: flex; align-items: center; gap: 12px; font-size: clamp(38px, 9vw, 60px); font-weight: 800;
+    text-shadow: 0 3px 10px rgba(0,0,0,0.35); }
+  .logo img { width: 1.4em; height: 1.4em; filter: drop-shadow(0 3px 8px rgba(0,0,0,0.35)); }
+  .logo b { color: var(--amarillo); }
+  header p { margin: 0; font-size: 18px; opacity: 0.95; text-shadow: 0 1px 4px rgba(0,0,0,0.3); }
+  .juegos { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; max-width: 980px; margin: 0 auto; }
+  .juego {
+    position: relative; width: 290px; max-width: 100%; background: rgba(255,255,255,0.96); color: #222;
+    border-radius: 18px; padding: 22px 20px 20px; box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    display: flex; flex-direction: column; align-items: center; text-decoration: none; transition: transform 0.15s;
+  }
+  a.juego:hover { transform: translateY(-4px); }
+  .juego .icono { font-size: 64px; line-height: 1; height: 80px; display: flex; align-items: center; }
+  .juego .icono img { width: 76px; height: 76px; }
+  .juego h2 { margin: 10px 0 4px; font-size: 24px; }
+  .juego p { margin: 0 0 14px; color: #555; line-height: 1.4; min-height: 2.8em; }
+  .juego .boton { margin-top: auto; background: var(--rojo); color: #fff; font-weight: 700; font-size: 17px;
+    padding: 10px 28px; border-radius: 12px; }
+  .juego.pronto { opacity: 0.75; }
+  .juego.pronto .boton { background: #999; }
+  .top { width: 100%; margin: 0 0 14px; padding: 0; list-style: none; text-align: left; font-size: 14px; }
+  .top li { display: flex; gap: 8px; padding: 3px 8px; border-radius: 6px; }
+  .top li:nth-child(odd) { background: #f1f3f6; }
+  .top li span:nth-child(2) { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .top li.vacio { justify-content: center; color: #888; background: none; }
+  .bandera { display: flex; width: 120px; height: 6px; margin: 30px auto 10px; border-radius: 3px; overflow: hidden; }
+  .bandera i { flex: 1; } .bandera i:nth-child(1) { background: var(--azul); } .bandera i:nth-child(2) { background: #fff; }
+  .bandera i:nth-child(3) { background: var(--rojo); }
+  footer { font-size: 13px; color: #1d4d70; }
+  #estado { display: inline-flex; align-items: center; gap: 6px; }
+  #estado::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #e0262b; border: 2px solid #fff; }
+  #estado.up::before { background: #2ecc40; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><img src="volantines/img/volantin.svg" alt=""><span>Criollo <b>Play</b></span></div>
+  <p>Juegos tradicionales chilenos, en el navegador y en el celular</p>
+</header>
+
+<main class="juegos">
+  <a class="juego" href="volantines/">
+    <div class="icono"><img src="volantines/img/volantin.svg" alt=""></div>
+    <h2>Volantines</h2>
+    <p>Eleva tu volantín, cruza hilos y comisiona a los rivales.</p>
+    <ol class="top" data-juego="volantines" hidden></ol>
+    <span class="boton">Jugar</span>
+  </a>
+  <div class="juego pronto">
+    <div class="icono">🐸</div>
+    <h2>Sapito</h2>
+    <p>Lanza las fichas y embócalas en la boca del sapo.</p>
+    <span class="boton">Próximamente</span>
+  </div>
+  <div class="juego pronto">
+    <div class="icono">❔</div>
+    <h2>Juego 3</h2>
+    <p>Pronto, otro juego criollo.</p>
+    <span class="boton">Próximamente</span>
+  </div>
+</main>
+
+<div class="bandera"><i></i><i></i><i></i></div>
+<footer><span id="estado">Ranking: sin servidor</span></footer>
+
+<script>
+// Si la página se abre desde el backend de Criollo Play (servidor/), muestra el top 3 de cada juego.
+// Abierta con doble click o desde GitHub Pages no hay servidor: el punto queda rojo y no se muestra el top.
+(async function () {
+  const conServidor = /^https?:$/.test(location.protocol) && !location.hostname.endsWith('github.io');
+  if (!conServidor) return;
+  const pedir = async ruta => {
+    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 4000);
+    try { const r = await fetch(ruta, { signal: ctrl.signal }); if (!r.ok) throw new Error(r.status); return await r.json(); }
+    finally { clearTimeout(t); }
+  };
+  try { await pedir('api/salud'); } catch (e) { return; }
+  const estado = document.getElementById('estado');
+  estado.classList.add('up'); estado.textContent = 'Ranking: servidor conectado';
+  for (const ol of document.querySelectorAll('.top[data-juego]')) {
+    try {
+      const { puntajes } = await pedir('api/puntajes?juego=' + ol.dataset.juego + '&limite=3');
+      ol.hidden = false;
+      if (!puntajes.length) { ol.innerHTML = '<li class="vacio">Todavía no hay puntajes</li>'; continue; }
+      for (const p of puntajes) {
+        const li = document.createElement('li');
+        for (const txt of [['🥇', '🥈', '🥉'][p.puesto - 1], p.nombre, p.puntaje]) {
+          const s = document.createElement('span'); s.textContent = txt; li.appendChild(s);   // textContent: sin HTML
+        }
+        ol.appendChild(li);
+      }
+    } catch (e) {}
+  }
+})();
+</script>
+</body>
+</html>
