@@ -30,6 +30,7 @@ function roundData() {
 function onTejoDone(tj) {}
 // Al lanzar los 10 tejos y quedar todo quieto un momento, termina la partida
 function updateRound(dt) {
+  if (netWatching()) { round.settle = 0; return; }   // en línea, el turno del amigo lo termina su navegador (js/red.js)
   if (round.over || round.thrown < TEJOS_POR_PARTIDA || tejoMoving()) { round.settle = 0; return; }
   round.settle += dt;
   if (round.settle >= END_SETTLE) endRound();
@@ -200,7 +201,7 @@ $r('finForm').addEventListener('submit', async e => {
     $r('finStatus').textContent = 'No se pudo guardar: ' + err.message;
   } finally { $r('finSave').disabled = false; }
 });
-$r('finAgain').addEventListener('click', () => (match.mode === 'partido' ? (closeRanking(), startMatch(match.nivel)) : newRound()));
+$r('finAgain').addEventListener('click', () => (match.mode !== 'partido' ? newRound() : match.online ? netRevancha() : (closeRanking(), startMatch(match.nivel))));
 $r('finClose').addEventListener('click', closeRanking);
 document.getElementById('btnRank').addEventListener('click', () => rankOpen && !round.over ? closeRanking() : openRanking());
 addEventListener('keydown', e => {

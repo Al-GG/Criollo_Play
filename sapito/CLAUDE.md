@@ -1,12 +1,12 @@
 # Sapito (juego de la rana)
 
 Juego 2 de **Criollo Play** (ver `../CLAUDE.md` para las reglas generales y el backend). Las rutas de este archivo son relativas a `sapito/`.
-Es un juego 3D con three.js (copia local en `js/lib/three.js`, sin build ni npm) y funciona sin internet. El título de la ventana es "Sapito · Criollo Play", con el logo de Criollo Play (`#brand`, que enlaza a la portada `../`).
+Es un juego 3D con three.js (copia local en `js/lib/three.js`, sin build ni npm) y funciona sin internet, salvo el multijugador en línea. El título de la ventana es "Sapito · Criollo Play", con el logo de Criollo Play (`#brand`, que enlaza a la portada `../`).
 
 ## Estructura
 - `index.html`: HUD, barra de fuerza, botones, panel de fin de partida y el cargador de scripts.
 - `js/*.js` son **scripts clásicos (no módulos)** que comparten variables globales. El orden de carga importa:
-  `lib/three.js` → `escena` (escenario que toca, render, cámaras, luces, suelo y cancha, viento visual) → `lugares` (arma el lugar: fonda, patio de campo, caleta o Chiloé; de noche agrega farol y guirnaldas) → `mesa` (medidas, agujeros, rana, molino, puentes) → `tejo` (lanzamiento y física) → `controles` (apuntar, cargar fuerza, táctil) → `puntajes` (partida de 10 tejos y ranking) → `partido` (modos, turnos, rival de la compu, marcador) → `personaje` (quien lanza, saludo al empezar cada turno) → `main` (ciclo `loop()`).
+  `lib/three.js` → `escena` (escenario que toca, render, cámaras, luces, suelo y cancha, viento visual) → `lugares` (arma el lugar: fonda, patio de campo, caleta o Chiloé; de noche agrega farol y guirnaldas) → `mesa` (medidas, agujeros, rana, molino, puentes) → `tejo` (lanzamiento y física) → `controles` (apuntar, cargar fuerza, táctil) → `puntajes` (partida de 10 tejos y ranking) → `partido` (modos, turnos, rival de la compu, marcador) → `personaje` (quien lanza, saludo al empezar cada turno) → `red` (multijugador en línea) → `main` (ciclo `loop()`).
 - `css/estilos.css`: estilos. `img/sapito.svg`: ícono de la pestaña.
 - No declarar globales con nombres reservados del navegador (`top`, `name`, `status`, etc.) ni repetir nombres entre archivos.
 
@@ -31,10 +31,20 @@ Es un juego 3D con three.js (copia local en `js/lib/three.js`, sin build ni npm)
 - Al terminar sus 10 tejos, `endRound` (puntajes.js) llama a `partidoTurnEnd`. Durante el turno del rival, `updateControls` no hace nada (`isHumanTurn`).
 - Rivales (`RIVALES`): la Tía Juanita (fácil, ~30 pts por turno), Don Lucho (normal, ~65) y el Campeón (difícil, ~95). Apuntan con `RIVAL_TARGETS` (fuerza y puntería para cada lugar, **calibrado con la física sin pulso ni aire**: si se cambia la física, recalibrar) más su error (`errP`, `errAim`) y eligen a qué tirar según `quiere`. Además les afecta el mismo pulso y aire que al jugador. Apuntan y cargan a la vista (mueven `ctl.aim` y `ctl.power`), y sus tejos son de bronce (`rivalTejoMat`).
 - Marcador (`#marcador`): en partido reemplaza al logo de arriba a la derecha (`body.partido`).
-- Multijugador (pendiente): el rival será el otro jugador; solo hay que reemplazar `rivalThink` por los tiros que lleguen por la red.
+- Partido en línea con un amigo: ver "Multijugador" más abajo. Es el mismo `match` con `match.online = true`; `players[0]` es el anfitrión y `players[1]` el invitado, y `match.me` dice cuál soy yo (`players[i].human` = soy yo).
+
+## Multijugador (`js/red.js`, PeerJS)
+- PeerJS se carga por CDN solo al usarlo (`PEERJS_URL`); el servidor público de PeerJS solo presenta a los jugadores y después los datos van directo (WebRTC). Salas de 2 personas.
+- En el menú de modos, "Con un amigo": **Crear sala** da un código `SAPO-1234` (el peer del anfitrión es `NET_PREFIX` + código). El invitado escribe el código y la página se abre con `?unirse=1234`. El nombre sale de `criolloplay.nombre` (campo `#salaNombre`); los nombres que llegan por la red pasan por `limpiaNombre`.
+- **El código lleva el lugar y la hora del anfitrión**: código % 12 = índice del escenario × 3 + índice de la hora (`SALA_COMBO` en js/escena.js). Así el invitado carga lo mismo de entrada y se conecta una sola vez: reconectar justo después de recargar la página fallaba ("Negotiation failed"). Igual queda un respaldo: si el anfitrión avisa (`info`) otro lugar u hora, el invitado recarga con los mismos.
+- Mensajes: invitado `hola` → anfitrión `info` → invitado `listo` (nombre) → anfitrión `partido` (número de partido y nombres) y empieza. El anfitrión tira primero.
+- **El que tira manda en su turno**: simula sus tejos y manda `st` ~30 veces por segundo (`NET_HZ`: barras de puntería y fuerza, tiros hechos y cada tejo con posición, giro, estado, resultado y si se ve). El que mira no simula (`netWatching()`: `stepTejos` solo dibuja y `updateRound` no cierra el turno); crea los tejos que faltan, los suaviza hacia lo último que llegó y hace tragar a la rana / girar el molino cuando cambia el resultado. Al terminar los 10 tejos, el que tiró manda `fin` con sus puntos (`netTurnEnd`, desde `partidoTurnEnd`) y los dos pasan al turno siguiente por su cuenta; si a uno le llega un `st` del turno siguiente mientras sigue en el aviso de cambio, se adelanta (`esTurnoActual`).
+- `NET.partidoN` numera los partidos: la **Revancha** (`netRevancha`) la empieza el primero que la pide, en los dos; si los dos aprietan a la vez no se duplica.
+- Personajes: el anfitrión es `rigs.jugador` y el invitado `rigs.rival` con `LOOK_RIVAL.amigo` (camisa azul, jockey amarillo, tejos de bronce), igual en las dos pantallas.
+- En sala no se cambia de escenario (`cambiarEscenario`), y el menú de modos solo muestra la sala, "Volver al partido" y "Salir de la sala". Si se va el invitado, el anfitrión vuelve al menú con la sala abierta esperando a otro; si se corta el anfitrión, el invitado vuelve al juego de un jugador en el mismo lugar (`backToSolo`).
 
 ## Personajes (`js/personaje.js`)
-- `buildCharacter` es el muñeco articulado de Volantines (mira hacia −z), con cara, jockey o chupalla y un tejo en la mano derecha. `rigs.jugador` y, en partido, `rigs.rival` (ropa según el nivel, `LOOK_RIVAL`; el Campeón con chupalla). Pensado para el multijugador: cada jugador tiene su personaje.
+- `buildCharacter` es el muñeco articulado de Volantines (mira hacia −z), con cara, jockey o chupalla y un tejo en la mano derecha. `rigs.jugador` y, en partido, `rigs.rival` (ropa según el nivel, `LOOK_RIVAL`; el Campeón con chupalla). En línea, el invitado usa `LOOK_RIVAL.amigo`.
 - Al empezar cada turno (`startIntro`, llamada desde `newRound`): el que tira se para en la raya (`RAYA_POS`) mirando a la cámara `CAMS.saludo`, saluda con la mano, se da vuelta hacia la rana y la cámara baja a la de juego. Dura ~3,5 s (`INTRO`); mientras tanto `canThrow()` es falso. Un click / ESPACIO la salta sin lanzar. El mensaje del turno se muestra después del saludo (`intro.msg`). El otro espera a un costado (`ESPERA_POS`).
 - Al cargar, el brazo derecho va hacia atrás según `ctl.power`; al lanzar (`personajeLanzo`) lo trae adelante en globo. Desde la cámara de juego el personaje no tapa la mesa.
 
@@ -55,6 +65,7 @@ Es un juego 3D con three.js (copia local en `js/lib/three.js`, sin build ni npm)
 - `tj.result` queda en `rana`, `molino`, `puente`, `agujero`, `mesa` o `suelo` (`null` mientras se mueve). `onTejoDone(tj)` se llama cuando un tejo para o entra.
 
 ## Probar
-- Doble click en `index.html`. Para jugar con ranking: `../servidor/iniciar.bat` y abrir `http://localhost:3000/sapito/`.
+- Doble click en `index.html`. El multijugador necesita internet (PeerJS por CDN). Para jugar con ranking: `../servidor/iniciar.bat` y abrir `http://localhost:3000/sapito/`.
 - Prueba de física (Claude): en una copia, anular `requestAnimationFrame`, fijar `Math.random = () => 0.5`, lanzar con `launchTejo(fuerza, punteria)` y avanzar con `stepTejos(1/120, 10)` hasta que termine. Así se puede barrer una grilla de tiros.
 - Para ver la escena: `preserveDrawingBuffer: true` en `js/escena.js` y volcar `renderer.domElement.toDataURL()` a un `<img>`.
+- Prueba de multijugador (Claude): en una copia, un servidor de prueba en node que sirve la copia y recibe informes por POST (texto y fotos del canvas), y dos Firefox headless con perfiles distintos: el anfitrión con un `probe.js` que aprieta "Crear sala" e informa el código, y el invitado con `?unirse=<código>`. El probe tira solo cuando le toca. Para que sea rápido, `TURNOS = 1` en la copia. Cerrar solo esos procesos (por la carpeta del perfil y `srv.js`).

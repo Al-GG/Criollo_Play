@@ -370,6 +370,7 @@ function collideTejos() {
 }
 
 function stepTejos(dt, steps) {
+  if (netWatching()) { for (const tj of tejos) syncTejo(tj); return; }   // tejos de mi amigo: los mueve la red (js/red.js)
   const h = dt / steps;
   for (let i = 0; i < steps; i++) {
     for (const tj of tejos) if (isMoving(tj.state)) stepTejo(tj, h);

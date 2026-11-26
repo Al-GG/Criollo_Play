@@ -3,7 +3,7 @@
 // Al empezar cada turno, el que tira saluda a la cámara, se da vuelta hacia la rana y la cámara pasa por detrás.
 // (Script clásico: comparte variables con los demás archivos de js/. Ver el orden de carga en index.html.)
 //
-// Pensado para el multijugador: cada jugador tiene su personaje (rigs.jugador / rigs.rival).
+// Cada jugador tiene su personaje: rigs.jugador (en línea, el anfitrión) y rigs.rival (la compu o, en línea, el invitado).
 
 // ---------- Muñeco articulado (mismo estilo que el de Volantines) ----------
 // Mira hacia -z (hacia la mesa). Cada articulación es un Group que se rota.
@@ -74,6 +74,7 @@ const LOOK_RIVAL = {
   facil:   { shirt: 0xd86a9a, pants: 0x5a4a6a, hair: 0xcfcfcf, hat: 'none', bronce: true },
   normal:  { shirt: 0x7a5a3a, pants: 0x3a3a48, cap: 0x2a2a2a, hair: 0x1f140c, bronce: true },
   dificil: { shirt: 0x1a1a1a, pants: 0x3a3a3a, hair: 0x1f140c, hat: 'chupalla', bronce: true },
+  amigo:   { shirt: 0x1f6fd1, pants: 0x2f3f5a, cap: 0xffd500, hair: 0x2a1a10, bronce: true },   // el invitado en línea
 };
 const RAYA_POS = new V3(RELEASE.x - 0.25, 0, RAYA_Z + 0.12);   // donde se para el que tira (su mano derecha queda sobre la raya)
 const ESPERA_POS = new V3(1.45, 0, RAYA_Z + 0.75);  // donde espera el otro

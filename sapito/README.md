@@ -16,6 +16,8 @@ Segundo juego de [**Criollo Play**](../README.md): **el juego de la rana** (o de
 
 Hay dos modos: **Práctica** (10 tejos, tu puntaje entra al ranking) y **Partido** contra un rival: 3 turnos de 10 tejos intercalados (tú, el rival, tú, el rival…), y gana el que suma más. Hay tres rivales: la Tía Juanita (fácil), Don Lucho (normal) y el Campeón (difícil). Durante el partido, arriba a la derecha va el marcador.
 
+**Con un amigo, en línea:** en el menú, uno aprieta **Crear sala** y le pasa el código (por ejemplo `SAPO-4821`) al otro, que lo escribe y aprieta **Unirse**. Juegan el mismo partido de 3 turnos, cada uno desde su PC o celular, en el mismo lugar y a la misma hora del día. Mientras uno tira, el otro ve sus tejos en vivo. Necesita internet: usa PeerJS (WebRTC), y los navegadores se conectan directo entre sí.
+
 Cada turno de 10 tejos se juega de corrido, sin pausas. Los tejos quedan donde cayeron y **los nuevos pueden chocar a los anteriores**: si empujas un tejo de la mesa a un agujero, también cuenta. Al terminar, escribes tu nombre y entras al ranking.
 
 ## Controles
@@ -65,8 +67,9 @@ js/
   tejo.js         lanzamiento y física del tejo
   controles.js    apuntar, cargar fuerza, botones táctiles
   puntajes.js     partida de 10 tejos y ranking (habla con el backend)
-  partido.js      modos, partido de 3 turnos contra un rival de la compu y marcador
+  partido.js      modos, partido de 3 turnos contra un rival (la compu o un amigo) y marcador
   personaje.js    los personajes que lanzan y el saludo al empezar cada turno
+  red.js          multijugador en línea con un amigo (PeerJS)
   main.js         ciclo principal y HUD
 ```
 

@@ -28,18 +28,33 @@ cv.addEventListener('pointerup', canvasUp);
 cv.addEventListener('pointercancel', canvasUp);
 cv.addEventListener('pointerleave', canvasUp);
 
-// Botones táctiles: cada uno simula una tecla mientras se mantiene presionado
-const isTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
-function enableTouchUI() {
-  document.body.classList.add('touch');
-  if (!started) showMsg('¡Tira para elevar el volantín!<small>Mantén el botón TIRAR</small>');
+// Botones táctiles: se muestran según el último control que se usó (tocar la pantalla → botones;
+// mover el mouse o apretar una tecla → sin botones). Así, si se pasa de celular a PC (o se cambia el modo
+// del navegador), los botones aparecen y desaparecen solos, y no queda ninguno apretado.
+const coarse = matchMedia('(pointer: coarse)');
+const TXT_TOQUE = 'Mantén el botón TIRAR', TXT_PC = 'Mantén ESPACIO o el click';
+function setTouchUI(on) {
+  if (on === document.body.classList.contains('touch')) return;
+  document.body.classList.toggle('touch', on);
+  for (const k in keys) keys[k] = false;   // que no quede apretado un botón que se escondió
+  document.querySelectorAll('#touch button.on').forEach(b => b.classList.remove('on'));
+  const msg = document.getElementById('msg');   // el mensaje de inicio dice qué apretar
+  if (msg.innerHTML.includes(on ? TXT_PC : TXT_TOQUE)) msg.innerHTML = msg.innerHTML.replace(on ? TXT_PC : TXT_TOQUE, on ? TXT_TOQUE : TXT_PC);
 }
-if (isTouch) enableTouchUI();
-addEventListener('touchstart', enableTouchUI, { once: true });
+const enableTouchUI = () => setTouchUI(true);
+if (coarse.matches || navigator.maxTouchPoints > 0 && !matchMedia('(pointer: fine)').matches) setTouchUI(true);
+coarse.addEventListener?.('change', m => setTouchUI(m.matches));
+addEventListener('pointerdown', e => { if (e.pointerType === 'touch') setTouchUI(true); else if (e.pointerType === 'mouse') setTouchUI(false); }, true);
+addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && Math.abs(e.movementX) + Math.abs(e.movementY) > 3) setTouchUI(false); }, true);
+addEventListener('keydown', e => { if (e.target.tagName !== 'INPUT') setTouchUI(false); }, true);
 
 document.querySelectorAll('#touch button[data-key]').forEach(btn => {
   const code = btn.dataset.key;
-  const down = e => { e.preventDefault(); btn.setPointerCapture(e.pointerId); keys[code] = true; btn.classList.add('on'); };
+  const down = e => {
+    e.preventDefault();
+    try { btn.setPointerCapture(e.pointerId); } catch (err) {}   // si no se puede capturar, el botón igual funciona
+    keys[code] = true; btn.classList.add('on');
+  };
   const up = () => { keys[code] = false; btn.classList.remove('on'); };
   btn.addEventListener('pointerdown', down);
   btn.addEventListener('pointerup', up);

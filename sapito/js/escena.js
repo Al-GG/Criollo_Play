@@ -32,10 +32,15 @@ const HORAS = {
   tarde: { name: 'Tarde', sky: 0xf2a66b, hemi: [0xffd2a8, 0x6a4a3a, 1.15], sun: [0xff9a4a, 2.1], sunPos: [6, 2.6, 0.5] },
   noche: { name: 'Noche', sky: 0x0c1330, fog: [10, 34], hemi: [0x40508e, 0x2a2018, 0.5], sun: [0x8fa4ff, 0.35], sunPos: [-3, 7, 2] },
 };
-const HORA_KEY = (k => (HORAS[k] ? k : Object.keys(HORAS)[Math.floor(Math.random() * 3)]))(new URLSearchParams(location.search).get('hora'));
+// Al entrar a una sala en línea (?unirse=1234), el código dice dónde juega el anfitrión: código % 12 = lugar × 3 + hora
+// (js/red.js lo elige así). Así el invitado carga el mismo lugar y la misma hora de entrada, sin recargar.
+const SALA_COMBO = (c => (c.length === 4 ? Number(c) % 12 : -1))((new URLSearchParams(location.search).get('unirse') || '').replace(/\D/g, ''));
+const HORA_KEY = SALA_COMBO >= 0 ? Object.keys(HORAS)[SALA_COMBO % 3]
+  : (k => (HORAS[k] ? k : Object.keys(HORAS)[Math.floor(Math.random() * 3)]))(new URLSearchParams(location.search).get('hora'));
 const HORA = HORAS[HORA_KEY];
 const ESC_KEYS = Object.keys(ESCENARIOS);
 function pickEscenario() {
+  if (SALA_COMBO >= 0) return ESC_KEYS[Math.floor(SALA_COMBO / 3)];   // el del anfitrión
   const asked = new URLSearchParams(location.search).get('escenario');
   if (ESCENARIOS[asked]) return asked;
   let last = null;
