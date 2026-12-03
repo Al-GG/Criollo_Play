@@ -10,6 +10,7 @@
 <body>
 <div id="hud">
   <span id="place">📍 Patio</span><br>
+  <span id="netHud" hidden></span>
   Tiros: <span id="tiros" class="tiros"></span><br>
   Tapitas afuera: <b id="tapas">0</b><br>
   Bailando: <b id="segs">0</b> s · Puntaje: <b id="pts">0</b><br>
@@ -28,11 +29,24 @@
   <div class="box">
     <div class="brandBig"><img src="../volantines/img/volantin.svg" alt=""><span>Criollo <b>Play</b></span></div>
     <h2>🌀 El trompo en la troya</h2>
+    <div id="modoSolo">
     <button class="op practica" data-modo="practica"><span class="ic">🎯</span><span><b>Práctica</b><small>10 tiros. Tu puntaje entra al ranking.</small></span></button>
     <div class="sep">Partido: 10 rondas, cada uno con su trompo. Gana el que suma más.<br><small>Tapita 50 · segundo bailando 5 · pegarle desde arriba 100 · tumbarlo 75 · sacarlo de la troya 50</small></div>
     <button class="op" data-modo="facil"><span class="ic">👦</span><span><b>el Pato</b><small>Fácil · tira a lo loco y su trompo tambalea</small></span></button>
     <button class="op" data-modo="normal"><span class="ic">👨</span><span><b>Don Beto</b><small>Normal · buen pulso, a veces va por tu trompo</small></span></button>
     <button class="op" data-modo="dificil"><span class="ic">🏆</span><span><b>el Campeón</b><small>Difícil · buen tirón y casi siempre te busca el quiño</small></span></button>
+    </div>
+    <!-- Con un amigo en línea (js/red.js) -->
+    <div class="sep">Con un amigo, en línea (necesita internet)</div>
+    <div id="sala">
+      <div id="salaInicio">
+        <input id="salaNombre" maxlength="16" placeholder="Tu nombre" autocomplete="nickname">
+        <button class="op" id="salaCrear"><span class="ic">👥</span><span><b>Crear sala</b><small>Te da un código para pasarle a tu amigo</small></span></button>
+        <form id="salaUnirse"><input id="salaCodigo" placeholder="Código, ej. TROM-1234" maxlength="9" autocomplete="off"><button type="submit">Unirse</button></form>
+      </div>
+      <p id="salaEstado"></p>
+      <button id="salaSalir" class="link" hidden>Salir de la sala</button>
+    </div>
     <button id="modoVolver" class="link" hidden>Volver al juego</button>
   </div>
 </div>
@@ -91,7 +105,7 @@
 (function () {
   const ARCHIVOS = [
     'js/lib/three.js',
-    'js/escena.js', 'js/lugares.js', 'js/trompo.js', 'js/personaje.js', 'js/controles.js', 'js/puntajes.js', 'js/partido.js', 'js/main.js',
+    'js/escena.js', 'js/lugares.js', 'js/trompo.js', 'js/personaje.js', 'js/controles.js', 'js/puntajes.js', 'js/partido.js', 'js/red.js', 'js/main.js',
   ];
   let i = 0;
   function siguiente() {

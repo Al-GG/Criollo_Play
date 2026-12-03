@@ -121,6 +121,9 @@ function nuevoTrompo(dueno, s = 1) {
     ladeo: 0,        // inclinación extra al caer (rad, al azar hasta este valor)
     endereza: 1,     // qué tan rápido se endereza con mucho giro (1 = normal)
     roce: 1,         // multiplica el roce que le gasta el giro
+    // En línea, el trompo del invitado lo simula el anfitrión, pero el tirón lo mide el invitado en su pantalla:
+    // al caer, baila con un giro provisorio hasta que llega el tirón (o se acaba la espera). Ver js/red.js.
+    esperaRed: false, tironListo: false, esperaHasta: null,
   };
 }
 const tr = nuevoTrompo('jugador', 1);   // el tuyo
@@ -158,7 +161,7 @@ function lanzarDesde(T, from, yaw, d) {
   T.from.copy(from);
   T.to.set(from.x + Math.sin(yaw) * d, 0, from.z - Math.cos(yaw) * d);
   T.T = 0.42 + d * 0.09;   // tiempo de vuelo
-  T.t = 0; T.tiron = null; T.q = 0; T.baile = 0; T.durmio = false; T.golpe = null; T.afuera = false; T.dentro = false; T.qFijo = null;
+  T.t = 0; T.tiron = null; T.q = 0; T.baile = 0; T.durmio = false; T.golpe = null; T.afuera = false; T.dentro = false; T.qFijo = null; T.tironListo = false; T.esperaHasta = null;
   T.yaw = yaw;
   // velocidad inicial para caer justo en el punto (tiro parabólico)
   T.vel.set((T.to.x - from.x) / T.T, (T.to.y - from.y + 0.5 * 9.8 * T.T * T.T) / T.T, (T.to.z - from.z) / T.T);
@@ -201,6 +204,11 @@ function aplicarTiron(T) {
   if (T === tr && c.txt) showToast(c.txt, c.cls);
 }
 
+// Al tocar el suelo: el tirón decide el giro y la inclinación. Sin tirón (o muy malo) a veces cae de lado y no baila.
+function tironAlCaer(T) {
+  aplicarTiron(T);
+  if (T.q < 0.4 && Math.random() < 0.22) { T.theta = THETA_CAE; T.w = 8; if (T === tr) showToast('Se cayó al caer', 'malo'); }
+}
 function aterriza(T) {
   T.estado = 'baila';
   T.pos.y = 0;
@@ -208,9 +216,8 @@ function aterriza(T) {
   T.vel.x *= 0.3; T.vel.z *= 0.3;   // sigue corriendo hacia adelante (~40 cm): se puede apuntar a pasar entre las tapitas
   T.phi = phiVuelo(T);   // sigue ladeado hacia atrás, como venía
   if (T === tr) ring.visible = ringTarget.visible = false;
-  aplicarTiron(T);
-  // Sin tirón (o muy malo) a veces cae de lado y no baila
-  if (T.q < 0.4 && Math.random() < 0.22) { T.theta = THETA_CAE; T.w = 8; if (T === tr) showToast('Se cayó al caer', 'malo'); }
+  if (T.esperaRed && !T.tironListo) { T.w = 60; T.theta = 0.2; T.esperaHasta = time + 0.6; }   // el tirón viene por la red
+  else tironAlCaer(T);
   const fx = Math.sin(T.yaw), fz = -Math.cos(T.yaw);   // hacia dónde venía
   // Quiñe: cayó encima de una tapita (la púa le pega de lleno y la manda lejos)
   for (const t of tapitas) {
@@ -240,6 +247,7 @@ function aterriza(T) {
 
 // ---------- Paso de la física ----------
 function updateTrompo(dt) {
+  if (netCliente()) { netPasoCliente(dt); return; }   // invitado en línea: todo lo simula el anfitrión (js/red.js)
   const pasos = 4, h = dt / pasos;
   for (let i = 0; i < pasos; i++) {
     for (const T of trompos) {

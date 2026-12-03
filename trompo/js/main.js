@@ -132,6 +132,7 @@ function loop() {
   updateTrompo(dt);
   updateRound(dt);
   updatePartido(dt);
+  netUpdate(dt);   // multijugador en línea (js/red.js)
   updatePersonaje(dt);
   updateAimLine();
   updateAmbience(time);
@@ -152,5 +153,6 @@ addEventListener('resize', ajustarTamano);
 ajustarTamano();
 el('place').textContent = `📍 ${ESC.name} · ${ESC.place} · ${HORA.name}`;
 newRound();
-openModo();   // al entrar: elegir práctica o partido
+if (NET_JOIN) netJoin(NET_JOIN);   // se abrió con ?unirse=1234: entrar a la sala del amigo
+else openModo();   // al entrar: elegir práctica o partido
 loop();

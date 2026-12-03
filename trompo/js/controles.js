@@ -17,7 +17,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Space') e.preventDefault();
   if (e.code === 'KeyR' && !modoOpen) openModo();   // elegir modo / partida nueva
   if (e.code === 'KeyC') toggleCam();
-  if (e.code === 'KeyE') nextEscenario();   // recarga con el siguiente lugar
+  if (e.code === 'KeyE') cambiarEscenario();   // recarga con el siguiente lugar
 });
 addEventListener('keyup', e => keys[e.code] = false);
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouseDown = false; canvasPointers.clear(); drag.id = null; drag.dx = 0; });
@@ -73,7 +73,12 @@ document.querySelectorAll('#touch button[data-key]').forEach(btn => {
 });
 document.getElementById('btnReset').addEventListener('click', () => { if (!modoOpen) openModo(); });
 document.getElementById('btnCam').addEventListener('click', toggleCam);
-document.getElementById('btnScene').addEventListener('click', nextEscenario);
+document.getElementById('btnScene').addEventListener('click', cambiarEscenario);
+// En una sala no se cambia (recargar la página corta la conexión): el lugar lo elige el anfitrión
+function cambiarEscenario() {
+  if (NET.role) showToast('En la sala se juega donde está el anfitrión');
+  else nextEscenario();
+}
 // C o 🎥: rota entre las cámaras
 const CAM_ORDEN = [['jugador', 'Juego'], ['cerca', 'Siguiendo al trompo'], ['arriba', 'Desde arriba'], ['vista', 'Panorámica']];   // panorámica: la misma de cuando carga el lugar
 function toggleCam() {
@@ -130,7 +135,8 @@ function updateControls(dt) {
   }
 }
 function lanzar(power, aim) {
-  launchTrompo(power, aim);
+  if (netCliente()) netTiroInvitado(power, aim);   // en línea, el anfitrión lo lanza y le avisa el vuelo (js/red.js)
+  else launchTrompo(power, aim);
   personajeLanzo();
   if (match.mode === 'rival') partidoJugadorLanzo(); else round.thrown++;
   ctl.lastPower = power;

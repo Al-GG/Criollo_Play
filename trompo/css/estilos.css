@@ -257,3 +257,15 @@ body.touch #pip { top: calc(150px + env(safe-area-inset-top, 0px)); bottom: auto
   body.touch #marcador { top: calc(12px + env(safe-area-inset-top, 0px)); right: 236px; }
   body.touch #power { height: min(170px, calc(100vh - 235px)); }   /* en pantallas bajas no llega a los botones de arriba */
 }
+
+/* ---- Sala en línea (js/red.js) ---- */
+#sala input { font: 600 15px system-ui, sans-serif; padding: 9px 10px; border: 2px solid #ccc; border-radius: 10px; box-sizing: border-box; }
+#salaNombre { width: 100%; margin-top: 6px; }
+#salaUnirse { display: flex; gap: 6px; }
+#salaUnirse input { flex: 1; min-width: 0; }
+#sala button:not(.op) { font: 600 15px system-ui, sans-serif; border-radius: 10px; border: 0; padding: 10px 14px; cursor: pointer; background: #1e5bd8; color: #fff; }
+#sala button.link { background: none; color: #555; margin-top: 6px; text-decoration: underline; }
+#salaEstado { margin: 8px 0 0; color: #1e5bd8; font-weight: 600; line-height: 1.5; }
+#salaEstado:empty { display: none; }
+#salaEstado .code { font-size: 24px; letter-spacing: 1px; color: #2e8b2e; user-select: all; }
+#netHud { font-size: 12px; opacity: 0.9; }

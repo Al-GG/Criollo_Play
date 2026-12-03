@@ -197,7 +197,7 @@ $r('finForm').addEventListener('submit', async e => {
   } finally { $r('finSave').disabled = false; }
 });
 
-$r('finAgain').addEventListener('click', () => (match.mode === 'rival' ? startMatch(match.nivel) : (newRound(), showMsg(startMsg()))));
+$r('finAgain').addEventListener('click', () => (match.mode === 'rival' ? (match.online ? netRevancha() : startMatch(match.nivel)) : (newRound(), showMsg(startMsg()))));
 $r('finClose').addEventListener('click', closeRanking);
 document.getElementById('btnRank').addEventListener('click', () => rankOpen && !round.over ? closeRanking() : openRanking());
 addEventListener('keydown', e => {

@@ -27,6 +27,8 @@ Mientras baila, el trompo camina por la troya y **escupe las tapitas que toca**:
 | Tumbarlo (se cae por tu golpe y el tuyo sigue bailando) | 75 |
 | Sacarlo de la troya de un golpe | 50 |
 
+- **Con un amigo, en línea:** en el menú, uno aprieta **Crear sala** y le pasa el código (por ejemplo `TROM-4821`) al otro, que lo escribe y aprieta **Unirse**. Juegan el mismo partido de 10 rondas, cada uno desde su PC o celular y desde su lado de la troya. Necesita internet (PeerJS).
+
 Cuando dos trompos chocan: si giran para el mismo lado se rozan fuerte y salen rebotando (un chispazo); si giran al revés casi ruedan uno sobre el otro y el más rápido le pasa giro al más lento. Cada choque los ladea, y más al que gira lento.
 
 ## Puntaje de la práctica
@@ -83,6 +85,7 @@ js/
   controles.js    apuntar, cargar, tirón, botones táctiles
   puntajes.js     partida de 10 tiros y ranking (habla con el backend)
   partido.js      partido contra un rival: rondas, puntería del rival, puntos y marcador
+  red.js          multijugador en línea con un amigo (PeerJS)
   main.js         ciclo principal y HUD
 ```
 

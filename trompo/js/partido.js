@@ -40,6 +40,7 @@ const match = {
   ronda: 0, orden: null, t: 0, settle: 0,
   jugadorTiro: false, rivalTiro: false, rivalEn: null, rivalMuere: null,
   zurdo: false, pts: null, nivel: null,   // nivel: facil, normal o dificil (RIVALES)
+  online: false,      // contra un amigo en línea (js/red.js): no hay compu; el anfitrión manda la ronda y los puntos
 };
 let modoOpen = false;
 const statsVacias = () => ({ tapitas: 0, segundos: 0, quino: 0, tumbado: 0, sacado: 0 });
@@ -55,8 +56,8 @@ let rivalRig = null, rivalCarga = null;
 // Lo ubica en cualquier parte alrededor de la troya, a la misma distancia que tu mano, mirando al centro.
 // El jugador está hacia +z; el rival queda en la otra mitad o a los lados (a más de 70° de ti).
 // Se elige al empezar el partido y se queda ahí todas las rondas.
-function ubicarRival() {
-  const ang = Math.PI / 2 + Math.PI + (Math.random() * 2 - 1) * 110 * DEG;
+function ubicarRival(ang = Math.PI / 2 + Math.PI + (Math.random() * 2 - 1) * 110 * DEG) {
+  match.angRival = ang;
   const fx = -Math.cos(ang), fz = -Math.sin(ang);   // hacia el centro
   const rx = -fz, rz = fx;                          // su derecha
   const lado = match.zurdo ? -1 : 1;                // un zurdo lanza con la izquierda
@@ -102,6 +103,7 @@ const modoEl = document.getElementById('modo');
 function openModo() {
   if (rankOpen) closeRanking();
   modoOpen = true; modoEl.hidden = false; showMsg('');
+  refreshSala();   // la parte de jugar con un amigo (js/red.js)
   const enCurso = match.mode === 'rival' ? match.fase !== 'fin' : (round.thrown > 0 && !round.over);
   document.getElementById('modoVolver').hidden = !enCurso;
 }
@@ -113,7 +115,7 @@ modoEl.querySelectorAll('[data-modo]').forEach(b => b.addEventListener('click', 
 document.getElementById('modoVolver').addEventListener('click', closeModo);
 
 function startPractice() {
-  match.mode = 'practica'; match.fase = 'idle';
+  match.mode = 'practica'; match.fase = 'idle'; match.online = false;
   quitarRival();
   document.body.classList.remove('partido');
   newRound();
@@ -121,7 +123,7 @@ function startPractice() {
 }
 function startMatch(nivel = match.nivel || 'normal') {
   closeModo(); closeRanking();
-  match.mode = 'rival'; match.ronda = 0; match.nivel = nivel;
+  match.mode = 'rival'; match.ronda = 0; match.nivel = nivel; match.online = false;
   RIVAL = RIVALES[nivel];
   Object.assign(trR, RIVAL.baile);
   match.zurdo = Math.random() < 0.5;
@@ -158,7 +160,8 @@ function jugadorTieneTrompo() {
 function updatePartido(dt) {
   if (match.mode !== 'rival') return;
   if (rivalRig) poseRig(rivalRig, rivalAnim, dt, rivalCarga, !match.rivalTiro && match.fase !== 'fin');
-  if (modoOpen || rankOpen) return;   // pausa (la física sigue, pero no avanza la ronda)
+  if (match.online && NET.role === 'guest') return;   // el invitado solo muestra: la ronda la lleva el anfitrión
+  if ((modoOpen || rankOpen) && !match.online) return;   // pausa contra la compu (en línea el amigo sigue jugando)
   match.t += dt;
   if (match.fase === 'aviso') {
     if (match.t > (match.ronda === 0 ? 2.6 : 1.4)) {
@@ -168,7 +171,7 @@ function updatePartido(dt) {
     return;
   }
   if (match.fase === 'tiros') {
-    if (!match.rivalTiro) {
+    if (!match.rivalTiro && !match.online) {   // la compu decide cuándo tira (un amigo tira cuando quiere)
       // Antes: si tú te adelantas (todavía no empezaba a cargar), cambia de plan y espera que caiga el tuyo
       if (match.orden === 'antes' && match.jugadorTiro && match.rivalEn - match.t > 0.8) { match.orden = 'despues'; match.rivalEn = null; }
       // Después: tira un rato después de que cae el tuyo, para apuntarle
@@ -187,7 +190,7 @@ function updatePartido(dt) {
       }
     }
     // Cuando tu trompo se cae, al suyo le quedan 1 a 3 s: pierde el giro, tambalea y se cae
-    if (match.jugadorTiro && match.rivalTiro && (tr.estado === 'cae' || tr.estado === 'tendido') && trR.estado === 'baila') {
+    if (!match.online && match.jugadorTiro && match.rivalTiro && (tr.estado === 'cae' || tr.estado === 'tendido') && trR.estado === 'baila') {
       if (match.rivalMuere === null) match.rivalMuere = match.t + 1 + Math.random() * 2;
       if (match.t >= match.rivalMuere) trR.w = Math.min(trR.w, 12);
     }
@@ -212,24 +215,30 @@ function terminarRonda() {
 }
 
 // ---------- Puntos: lo que avisa la física (js/trompo.js) ----------
+// En línea solo cuenta el anfitrión (al invitado le llegan los avisos por la red para mostrarlos).
 alEvento = (tipo, de, v) => {
   if (match.mode !== 'rival' || match.fase === 'fin' || !de) return;
-  const tuyo = de === 'jugador', p = match.pts[de];
+  if (match.online && NET.role === 'guest') return;
+  const p = match.pts[de];
   if (tipo === 'tapita') {
     if (v.ganada) return;   // ya la había sacado alguien
     v.ganada = de; p.tapitas++;
-    showToast(tuyo ? `¡Tapita! +${PTS_PARTIDO.tapitas}` : `${RIVAL.name} sacó una tapita`, tuyo ? 'bueno' : 'malo');
-  } else if (tipo === 'quino' && v.dueno !== de) {
-    p.quino++;
-    showToast(tuyo ? `¡Quiño! +${PTS_PARTIDO.quino}` : `¡${RIVAL.name} te dio un quiño!`, tuyo ? 'quine' : 'malo');
-  } else if (tipo === 'tumbado' && v.dueno !== de) {
-    p.tumbado++;
-    showToast(tuyo ? `¡Lo tumbaste! +${PTS_PARTIDO.tumbado}` : `${RIVAL.name} te tumbó`, tuyo ? 'perfecto' : 'malo');
-  } else if (tipo === 'sacado' && v.dueno !== de) {
-    p.sacado++;
-    showToast(tuyo ? `¡Lo sacaste de la troya! +${PTS_PARTIDO.sacado}` : `${RIVAL.name} te sacó de la troya`, tuyo ? 'perfecto' : 'malo');
-  }
+  } else if ((tipo === 'quino' || tipo === 'tumbado' || tipo === 'sacado') && v.dueno !== de) p[tipo]++;
+  else return;
+  avisoEvento(tipo, de === 'jugador');
+  if (match.online) netSend({ t: 'ev', tipo, de });   // el invitado también lo ve
 };
+// El aviso en pantalla de lo que pasó (tuyo = lo hiciste tú)
+function avisoEvento(tipo, tuyo) {
+  const n = RIVAL.name, P = PTS_PARTIDO;
+  const txt = {
+    tapita:  tuyo ? [`¡Tapita! +${P.tapitas}`, 'bueno'] : [`${n} sacó una tapita`, 'malo'],
+    quino:   tuyo ? [`¡Quiño! +${P.quino}`, 'quine'] : [`¡${n} te dio un quiño!`, 'malo'],
+    tumbado: tuyo ? [`¡Lo tumbaste! +${P.tumbado}`, 'perfecto'] : [`${n} te tumbó`, 'malo'],
+    sacado:  tuyo ? [`¡Lo sacaste de la troya! +${P.sacado}`, 'perfecto'] : [`${n} te sacó de la troya`, 'malo'],
+  }[tipo];
+  if (txt) showToast(txt[0], txt[1]);
+}
 
 // ---------- Marcador y HUD ----------
 function updateMarcador() {
@@ -259,7 +268,7 @@ function finPartido() {
   $r('finForm').hidden = true;
   $r('finStatus').textContent = '';
   $r('finAgain').hidden = false; $r('finAgain').textContent = 'Revancha';
-  $r('finModo').hidden = false;
+  $r('finModo').hidden = false; $r('finModo').textContent = match.online ? 'Salir de la sala' : 'Cambiar modo';
   $r('finClose').hidden = true;
 }
-$r('finModo').addEventListener('click', () => { closeRanking(); openModo(); });
+$r('finModo').addEventListener('click', () => { if (match.online) return netLeave(); closeRanking(); openModo(); });
