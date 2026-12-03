@@ -1,0 +1,244 @@
+'use strict';
+// Modos: práctica (10 tiros, entra al ranking) o partido contra un rival de la compu.
+// (Script clásico: comparte variables con los demás archivos de js/. Ver el orden de carga en index.html.)
+//
+// El partido: 10 rondas. En cada una tiran los dos, cada uno su trompo. El rival se para en cualquier parte
+// alrededor de la troya, a la misma distancia que tú, y puede ser diestro (su trompo gira igual que el tuyo) o
+// zurdo (gira al revés). En cada ronda se sortea el orden: tira primero él, primero tú, o los dos juntos
+// ("3, 2, 1, ¡ya!"). La ronda termina cuando los dos trompos se cayeron y las tapitas quedaron quietas.
+// Puntos (PTS_PARTIDO): tapita que sacas de la troya, segundos bailando, pegarle desde arriba (quiño),
+// tumbarlo (se cae por tu golpe y el tuyo sigue bailando) y sacarlo de la troya de un golpe.
+
+const RONDAS = 10;
+const PTS_PARTIDO = { tapitas: 50, segundos: 5, quino: 100, tumbado: 75, sacado: 50 };
+const RIVAL = {
+  name: 'Don Beto',
+  look: { shirt: 0x7a5a3a, pants: 0x3a3a48, cap: 0x2a2a2a, hair: 0x1f140c, trompo: trompoMatRival },   // su trompo: verde y amarillo
+  errDist: 0.05, errAim: 1.4 * DEG,   // su pulso (además del mismo error que tiene el jugador)
+  quino: 0.7,                          // si tu trompo está bailando, cuántas veces intenta pegarle
+};
+const ORDEN_TXT = { primero: `Tira primero ${RIVAL.name}`, despues: 'Tiras tú primero', juntos: '¡Tiran juntos! A la cuenta de tres' };
+
+const match = {
+  mode: 'practica',   // 'practica' o 'rival'
+  fase: 'idle',       // 'aviso' (mensaje de la ronda) | 'tiros' | 'entre' | 'fin'
+  ronda: 0, orden: null, t: 0, settle: 0,
+  jugadorTiro: false, rivalTiro: false, ya: false, rivalEn: null,
+  zurdo: false, pts: null,
+};
+let modoOpen = false;
+const statsVacias = () => ({ tapitas: 0, segundos: 0, quino: 0, tumbado: 0, sacado: 0 });
+const totalDe = p => Object.keys(PTS_PARTIDO).reduce((s, k) => s + (k === 'segundos' ? Math.floor(p[k]) : p[k]) * PTS_PARTIDO[k], 0);
+// Lo del jugador / rival contando lo que lleva bailando el trompo de esta ronda
+const statsVivas = (quien, T) => ({ ...match.pts[quien], segundos: match.pts[quien].segundos + T.baile });
+
+// ---------- El rival ----------
+const trR = nuevoTrompo('rival', 1);
+const HAND_R = new V3();
+const rivalAnim = { swing: -1, fase: 1.7 };
+let rivalRig = null, rivalCarga = null;
+// Lo ubica en cualquier parte alrededor de la troya, a la misma distancia que tu mano, mirando al centro.
+// El jugador está hacia +z; el rival queda en la otra mitad o a los lados (a más de 70° de ti).
+function ubicarRival() {
+  const ang = Math.PI / 2 + Math.PI + (Math.random() * 2 - 1) * 110 * DEG;
+  const fx = -Math.cos(ang), fz = -Math.sin(ang);   // hacia el centro
+  const rx = -fz, rz = fx;                          // su derecha
+  const lado = match.zurdo ? -1 : 1;                // un zurdo lanza con la izquierda
+  const D = Math.hypot(HAND.x, HAND.z);
+  HAND_R.set(-fx * D, HAND.y, -fz * D);
+  if (rivalRig) scene.remove(rivalRig.root);
+  rivalRig = buildCharacter(RIVAL.look);
+  rivalRig.root.position.set(HAND_R.x - rx * 0.25 * lado - fx * 0.27, 0, HAND_R.z - rz * 0.25 * lado - fz * 0.27);
+  rivalRig.root.rotation.y = Math.atan2(-fx, -fz);
+  if (match.zurdo) rivalRig.root.scale.x = -1;   // en espejo: el trompo queda en la mano izquierda
+  scene.add(rivalRig.root);
+}
+function quitarRival() {
+  if (rivalRig) scene.remove(rivalRig.root);
+  rivalRig = null; rivalCarga = null;
+  retirar(trR);
+  const i = trompos.indexOf(trR); if (i >= 0) trompos.splice(i, 1);
+}
+const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 0.5;   // ~normal, desvío ≈ 1
+// Elige a qué tirarle: a tu trompo si está bailando (para pegarle desde arriba) o a una tapita que siga adentro
+function rivalLanza() {
+  let tx = 0, tz = 0;
+  if (tr.estado === 'baila' && Math.random() < RIVAL.quino) {
+    tx = tr.pos.x + tr.vel.x * 0.3; tz = tr.pos.z + tr.vel.z * 0.3;   // donde va a estar cuando caiga
+  } else {
+    const dentro = tapitas.filter(t => !tapaAfuera(t));
+    if (dentro.length) { const t = dentro[Math.floor(Math.random() * dentro.length)]; tx = t.pos.x; tz = t.pos.z; }
+    else { tx = (Math.random() - 0.5) * 0.4; tz = (Math.random() - 0.5) * 0.4; }
+  }
+  const dx = tx - HAND_R.x, dz = tz - HAND_R.z;
+  const d = Math.hypot(dx, dz) * (1 + (Math.random() * 2 - 1) * ERR_DIST) + gauss() * RIVAL.errDist;
+  const yaw = Math.atan2(dx, -dz) + (Math.random() * 2 - 1) * ERR_AIM + gauss() * RIVAL.errAim;
+  lanzarDesde(trR, HAND_R, yaw, d);
+  // Su tirón: casi siempre bueno, a veces perfecto, a veces malo
+  const r = Math.random();
+  trR.qFijo = r < 0.4 ? 1 : r < 0.78 ? 0.6 + Math.random() * 0.15 : 0.28;
+  rivalAnim.swing = 0; rivalCarga = null;
+  match.rivalTiro = true;
+}
+
+// ---------- Elegir modo ----------
+const modoEl = document.getElementById('modo');
+function openModo() {
+  if (rankOpen) closeRanking();
+  modoOpen = true; modoEl.hidden = false; showMsg('');
+  const enCurso = match.mode === 'rival' ? match.fase !== 'fin' : (round.thrown > 0 && !round.over);
+  document.getElementById('modoVolver').hidden = !enCurso;
+}
+function closeModo() { modoOpen = false; modoEl.hidden = true; }
+modoEl.querySelectorAll('[data-modo]').forEach(b => b.addEventListener('click', () => {
+  closeModo();
+  if (b.dataset.modo === 'practica') startPractice(); else startMatch();
+}));
+document.getElementById('modoVolver').addEventListener('click', closeModo);
+
+function startPractice() {
+  match.mode = 'practica'; match.fase = 'idle';
+  quitarRival();
+  document.body.classList.remove('partido');
+  newRound();
+  showMsg(startMsg());
+}
+function startMatch() {
+  closeModo(); closeRanking();
+  match.mode = 'rival'; match.ronda = 0;
+  match.zurdo = Math.random() < 0.5;
+  trR.s = match.zurdo ? -1 : 1;
+  match.pts = { jugador: statsVacias(), rival: statsVacias() };
+  retirar(tr); retirar(trR);
+  if (!trompos.includes(trR)) trompos.push(trR);
+  placeTapitas();
+  ctl.charging = false; ctl.power = 0; ctl.aim = 0; ctl.aimIn = 0; ctl.ready = true; ctl.soltar = true;
+  document.body.classList.add('partido');
+  el('mName0').textContent = 'Tú';
+  el('mName1').textContent = RIVAL.name;
+  empezarRonda(`${RIVAL.name} es ${match.zurdo ? 'zurdo: su trompo gira al revés que el tuyo' : 'diestro: su trompo gira para el mismo lado que el tuyo'}`);
+}
+function empezarRonda(extra = '') {
+  match.orden = ['primero', 'despues', 'juntos'][Math.floor(Math.random() * 3)];
+  match.fase = 'aviso'; match.t = 0; match.settle = 0;
+  match.jugadorTiro = false; match.rivalTiro = false; match.ya = false; match.rivalEn = null;
+  ubicarRival();   // en cada ronda se para en otro lado
+  showMsg(`Ronda ${match.ronda + 1} de ${RONDAS}<small>${ORDEN_TXT[match.orden]}${extra ? '<br>' + extra : ''}</small>`);
+}
+// ¿Puedes tirar ahora? Una vez por ronda, y según el orden: después de que caiga el suyo, o desde el "¡ya!"
+function puedeTirarJugador() {
+  if (match.fase !== 'tiros' || match.jugadorTiro) return false;
+  if (match.orden === 'primero') return match.rivalTiro && trR.estado !== 'vuelo';
+  if (match.orden === 'juntos') return match.ya;
+  return true;
+}
+function partidoJugadorLanzo() { match.jugadorTiro = true; }
+// ¿Se ve el trompo en la mano del jugador? (js/personaje.js)
+function jugadorTieneTrompo() {
+  if (tr.estado === 'vuelo') return false;
+  if (match.mode === 'rival') return !match.jugadorTiro && match.fase !== 'fin';
+  return round.thrown < TIROS_POR_PARTIDA && !round.over;
+}
+
+// ---------- Cada cuadro ----------
+function updatePartido(dt) {
+  if (match.mode !== 'rival') return;
+  if (rivalRig) poseRig(rivalRig, rivalAnim, dt, rivalCarga, !match.rivalTiro && match.fase !== 'fin');
+  if (modoOpen || rankOpen) return;   // pausa (la física sigue, pero no avanza la ronda)
+  match.t += dt;
+  if (match.fase === 'aviso') {
+    if (match.t > 2.2) {
+      match.fase = 'tiros'; match.t = 0; showMsg('');
+      if (match.orden === 'primero') match.rivalEn = 0.9;
+    }
+    return;
+  }
+  if (match.fase === 'tiros') {
+    // Juntos: cuenta 3, 2, 1, ¡ya! El rival tira un poco después del ya (lo que tarda en cargar)
+    if (match.orden === 'juntos' && !match.ya) {
+      const n = 3 - Math.floor(match.t / 0.65);
+      if (n > 0) showMsg(`${n}`);
+      else { match.ya = true; showMsg('¡Ya!'); match.rivalEn = match.t + 0.5 + Math.random() * 0.6; setTimeout(() => { if (match.ya && match.fase === 'tiros') showMsg(''); }, 700); }
+    }
+    // Primero tú: el rival tira un rato después de que cae el tuyo, para apuntarle
+    if (match.orden === 'despues' && match.jugadorTiro && match.rivalEn === null && tr.estado !== 'vuelo') match.rivalEn = match.t + 0.8 + Math.random() * 1.2;
+    // Primero él: avisa cuando ya puedes tirar
+    if (match.orden === 'primero' && match.rivalTiro && !match.jugadorTiro && trR.estado !== 'vuelo' && !match.avisoTu) { match.avisoTu = true; showToast('¡Ahora tú!', 'bueno'); }
+    // El rival carga (levanta el brazo) y lanza
+    if (!match.rivalTiro && match.rivalEn !== null) {
+      const falta = match.rivalEn - match.t;
+      rivalCarga = falta < 0.8 ? clamp(1 - falta / 0.8, 0, 1) * 0.7 : null;
+      if (falta <= 0) rivalLanza();
+    }
+    // Fin de la ronda: tiraron los dos y todo quedó quieto
+    if (match.jugadorTiro && match.rivalTiro && !algunTrompoActivo() && !tapasMoviendo()) {
+      match.settle += dt;
+      if (match.settle > 1.2) terminarRonda();
+    } else match.settle = 0;
+    return;
+  }
+  if (match.fase === 'entre' && match.t > 0.6) {
+    match.ronda++;
+    if (match.ronda >= RONDAS) finPartido(); else empezarRonda();
+  }
+}
+function terminarRonda() {
+  match.pts.jugador.segundos += tr.baile;
+  match.pts.rival.segundos += trR.baile;
+  tr.baile = trR.baile = 0;
+  retirar(tr); retirar(trR);   // se recogen los trompos
+  match.fase = 'entre'; match.t = 0; match.avisoTu = false;
+}
+
+// ---------- Puntos: lo que avisa la física (js/trompo.js) ----------
+alEvento = (tipo, de, v) => {
+  if (match.mode !== 'rival' || match.fase === 'fin' || !de) return;
+  const tuyo = de === 'jugador', p = match.pts[de];
+  if (tipo === 'tapita') {
+    if (v.ganada) return;   // ya la había sacado alguien
+    v.ganada = de; p.tapitas++;
+    showToast(tuyo ? `¡Tapita! +${PTS_PARTIDO.tapitas}` : `${RIVAL.name} sacó una tapita`, tuyo ? 'bueno' : 'malo');
+  } else if (tipo === 'quino' && v.dueno !== de) {
+    p.quino++;
+    showToast(tuyo ? `¡Quiño! +${PTS_PARTIDO.quino}` : `¡${RIVAL.name} te dio un quiño!`, tuyo ? 'quine' : 'malo');
+  } else if (tipo === 'tumbado' && v.dueno !== de) {
+    p.tumbado++;
+    showToast(tuyo ? `¡Lo tumbaste! +${PTS_PARTIDO.tumbado}` : `${RIVAL.name} te tumbó`, tuyo ? 'perfecto' : 'malo');
+  } else if (tipo === 'sacado' && v.dueno !== de) {
+    p.sacado++;
+    showToast(tuyo ? `¡Lo sacaste de la troya! +${PTS_PARTIDO.sacado}` : `${RIVAL.name} te sacó de la troya`, tuyo ? 'perfecto' : 'malo');
+  }
+};
+
+// ---------- Marcador y HUD ----------
+function updateMarcador() {
+  if (match.mode !== 'rival') return;
+  el('mPts0').textContent = totalDe(statsVivas('jugador', tr));
+  el('mPts1').textContent = totalDe(statsVivas('rival', trR));
+  el('mTurno').textContent = match.fase === 'fin' ? 'Final' : `Ronda ${Math.min(match.ronda + 1, RONDAS)} de ${RONDAS}`;
+}
+
+// ---------- Final del partido ----------
+function finPartido() {
+  match.fase = 'fin';
+  showMsg('');
+  const a = match.pts.jugador, b = match.pts.rival, yo = totalDe(a), el2 = totalDe(b);
+  updateMarcador();
+  rankOpen = true;
+  rankEl.hidden = false;
+  rankEl.classList.add('partido');
+  $r('finTitle').textContent = yo > el2 ? '¡Ganaste! 🎉' : yo < el2 ? `Ganó ${RIVAL.name}` : '¡Empate!';
+  $r('finResult').hidden = false;
+  $r('finPoints').textContent = `${yo} – ${el2}`;
+  const filas = [['Tapitas', 'tapitas'], ['Segundos bailando', 'segundos'], ['Quiños (desde arriba)', 'quino'], ['Tumbadas', 'tumbado'], ['Sacadas de la troya', 'sacado']];
+  const n = (p, k) => k === 'segundos' ? Math.floor(p[k]) : p[k];
+  $r('finDetail').innerHTML = `<table class="turnos"><tr><th></th><th>Tú</th><th>${RIVAL.name}</th></tr>` +
+    filas.map(([t, k]) => `<tr><td>${t} <small>×${PTS_PARTIDO[k]}</small></td><td>${n(a, k)}</td><td>${n(b, k)}</td></tr>`).join('') +
+    `<tr><td>Total</td><td><b>${yo}</b></td><td><b>${el2}</b></td></tr></table>`;
+  $r('finForm').hidden = true;
+  $r('finStatus').textContent = '';
+  $r('finAgain').hidden = false; $r('finAgain').textContent = 'Revancha';
+  $r('finModo').hidden = false;
+  $r('finClose').hidden = true;
+}
+$r('finModo').addEventListener('click', () => { closeRanking(); openModo(); });

@@ -43,8 +43,8 @@ const CAMS = {
 };
 const VISTA_BASE = CAMS.vista.pos.clone();
 let camMode = 'jugador';
-// Panorámica antes del primer tiro (mientras está el mensaje de inicio) y al ver el resultado final
-const camWanted = () => ((rankOpen && round.over) || (!ctl.ready && round.thrown === 0) ? 'vista' : camMode);
+// Panorámica mientras se elige el modo y al ver el resultado final
+const camWanted = () => (modoOpen || (rankOpen && (round.over || match.fase === 'fin')) ? 'vista' : camMode);
 const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.02, 120);
 const camPos = CAMS.vista.pos.clone(), camLook = CAMS.vista.look.clone();
 let camHfov = CAMS.vista.hfov;

@@ -6,12 +6,21 @@ const el = id => document.getElementById(id);
 let time = 0;
 
 function updateHud() {
-  const left = TIROS_POR_PARTIDA - round.thrown;
-  el('tiros').textContent = '●'.repeat(left) + '○'.repeat(round.thrown);
-  const d = round.over && round.result ? round.result : roundData();
-  el('tapas').textContent = `${d.tapitas} de ${N_TAPITAS}`;
-  el('segs').textContent = round.segundos.toFixed(1);
-  el('pts').textContent = roundPoints(d);
+  if (match.mode === 'rival' && match.pts) {   // partido: lo tuyo (el marcador de arriba muestra los dos)
+    const hechos = Math.min(RONDAS, match.ronda + (match.jugadorTiro ? 1 : 0)), p = statsVivas('jugador', tr);
+    el('tiros').textContent = '●'.repeat(RONDAS - hechos) + '○'.repeat(hechos);
+    el('tapas').textContent = `${p.tapitas} de ${N_TAPITAS}`;
+    el('segs').textContent = p.segundos.toFixed(1);
+    el('pts').textContent = totalDe(p);
+    updateMarcador();
+  } else {
+    const left = TIROS_POR_PARTIDA - round.thrown;
+    el('tiros').textContent = '●'.repeat(left) + '○'.repeat(round.thrown);
+    const d = round.over && round.result ? round.result : roundData();
+    el('tapas').textContent = `${d.tapitas} de ${N_TAPITAS}`;
+    el('segs').textContent = round.segundos.toFixed(1);
+    el('pts').textContent = roundPoints(d);
+  }
   // Mientras baila: cuánto lleva este trompo y qué tan rápido gira
   const baila = tr.estado === 'baila';
   el('bailando').hidden = !baila;
@@ -34,7 +43,7 @@ function updateHud() {
 // La cámara "cerca" sigue al trompo (o mira la troya si no hay ninguno)
 const CERCA_OFF = new V3(0.32, 0.32, 0.72);
 function updateCercaCam() {
-  const p = tr.mesh ? tr.pos : new V3(0, 0, 0.3);
+  const p = tr.mesh ? tr.pos : trR.mesh ? trR.pos : new V3(0, 0, 0.3);
   CAMS.cerca.look.set(p.x, 0.05, p.z);
   CAMS.cerca.pos.set(p.x + CERCA_OFF.x, CERCA_OFF.y, p.z + CERCA_OFF.z);
 }
@@ -47,6 +56,7 @@ function loop() {
   updateControls(dt);
   updateTrompo(dt);
   updateRound(dt);
+  updatePartido(dt);
   updatePersonaje(dt);
   updateAimLine();
   updateAmbience(time);
@@ -65,6 +75,5 @@ addEventListener('resize', ajustarTamano);
 ajustarTamano();
 el('place').textContent = `📍 ${LUGAR.name} · ${LUGAR.place} · ${HORA.name}`;
 newRound();
-ctl.ready = false; ctl.soltar = false;   // al entrar: el primer click solo cierra el mensaje de inicio
-showMsg(startMsg());
+openModo();   // al entrar: elegir práctica o partido
 loop();

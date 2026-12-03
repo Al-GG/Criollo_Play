@@ -6,7 +6,7 @@ Es un juego 3D con three.js (copia local en `js/lib/three.js`, sin build ni npm)
 ## Estructura
 - `index.html`: HUD, barras de fuerza y puntería, botones, panel de fin de partida y el cargador de scripts.
 - `js/*.js` son **scripts clásicos (no módulos)** que comparten variables globales. El orden de carga importa:
-  `lib/three.js` → `escena` (render, cámaras, luces, hora del día, el patio con la troya) → `trompo` (modelo, tapitas, lanzamiento, tirón y física del baile) → `personaje` (el que lanza) → `controles` (apuntar, cargar, tirón, táctil) → `puntajes` (partida de 10 tiros y ranking) → `main` (ciclo `loop()`).
+  `lib/three.js` → `escena` (render, cámaras, luces, hora del día, el patio con la troya) → `trompo` (modelo, tapitas, lanzamiento, tirón y física del baile) → `personaje` (el que lanza) → `controles` (apuntar, cargar, tirón, táctil) → `puntajes` (partida de 10 tiros y ranking) → `partido` (modos, el rival, rondas y sus puntos, marcador) → `main` (ciclo `loop()`).
 - `css/estilos.css`: estilos (los mismos del Sapito, con lo propio del trompo al final). `img/trompo.svg`: ícono de la pestaña.
 - No declarar globales con nombres reservados del navegador (`top`, `name`, `status`, etc.) ni repetir nombres entre archivos.
 
@@ -15,6 +15,18 @@ Es un juego 3D con three.js (copia local en `js/lib/three.js`, sin build ni npm)
 - Partida de **10 tiros** (`TIROS_POR_PARTIDA`). Puntaje = tapitas fuera de la troya × 50 + segundos bailando × 5 (`PUNTOS`, `roundPoints`; **debe ser igual** a `JUEGOS.trompo.puntaje` en `../servidor/servidor.js`). Las tapitas se cuentan según dónde están al final (`tapaAfuera`); los segundos son la suma de lo que bailó cada trompo, en enteros (`round.segundos`, tope 400).
 - Termina cuando se lanzaron los 10, el último trompo se cayó y las tapitas quedaron quietas (`END_SETTLE`).
 - Se puede cargar el siguiente tiro con el trompo bailando: al lanzar, el anterior se recoge (deja de sumar segundos). Hay uno solo en juego (`tr`).
+
+## Partido contra un rival (`js/partido.js`)
+- Al entrar se elige en `#modo`: **Práctica** (la partida de 10 tiros de arriba, con ranking) o **Partido** contra Don Beto (`RIVAL`). R o ↻ vuelven al menú. En partido no hay ranking.
+- `RONDAS` = 10. En cada ronda tiran los dos, un tiro cada uno (`puedeTirarJugador`). El orden se sortea (`match.orden`): `primero` (tira él; tú cuando su trompo cayó), `despues` (tú primero; él 0,8-2 s después de que cae el tuyo, para apuntarle) o `juntos` (cuenta 3, 2, 1, ¡ya!; él tira un poco después del ya). La ronda termina cuando los dos trompos se cayeron y las tapitas quedaron quietas; ahí se suman los segundos y se recogen. Las tapitas siguen entre rondas.
+- El rival se para en cualquier parte alrededor de la troya, a la misma distancia que tu mano (`ubicarRival`, cambia en cada ronda, a más de 70° de ti). Diestro o zurdo se sortea por partido (`match.zurdo`): el zurdo tiene el muñeco en espejo y su trompo gira al revés (`trR.s = -1`). Su trompo es verde y amarillo (`trompoMatRival`).
+- Puntería del rival (`rivalLanza`): si tu trompo está bailando, el 70% de las veces le tira encima (quiño); si no, a una tapita que siga adentro. Error: el mismo pulso del jugador más `errDist`/`errAim`. Su tirón se sortea (40% perfecto, 38% bueno, 22% malo).
+- Puntos (`PTS_PARTIDO`, vienen de `alEvento` en js/trompo.js): tapita sacada de la troya 50 (para el último trompo que la tocó; cada tapita se gana una sola vez, `ganada`), segundo bailando 5, quiño 100 (caer encima del trompo del otro), tumbarlo 75 (se cae antes de 1,5 s de tu golpe y el tuyo sigue bailando), sacarlo de la troya 50 (estaba adentro, `T.dentro`, y un golpe tuyo lo sacó, bailando o tirado). Marcador arriba a la derecha (`#marcador`); al final, panel con la tabla y Revancha / Cambiar modo.
+
+## Varios trompos y sus choques (`js/trompo.js`)
+- Cada trompo es un objeto (`nuevoTrompo(dueno, s)`): `tr` es el tuyo y `trR` el del rival (js/partido.js lo agrega a `trompos`). `s` = sentido de giro (+1 / −1): la precesión, el caminar y el escupir tapitas van para ese lado.
+- Trompo contra trompo (`chocaTrompos`): chocan por la parte ancha (`CUERPO_R` a la altura `CUERPO_H` del eje, corrida según lo ladeado). La velocidad con que se rozan es |s₁w₁ + s₂w₂|·R: si giran para el mismo lado se rozan fuerte y salen rebotando ("¡Chispazo!"); si giran al revés casi no rebotan, pero se pasan giro. Cada choque les quita giro y los ladea, más al que gira lento.
+- Quiño (`aterriza`): si un trompo cae a menos de 6 cm del cuerpo de otro, a ese le quita la mitad del giro y lo ladea mucho (casi seguro se cae).
 
 ## El lanzamiento y el tirón (`js/trompo.js`)
 - Fuerza = distancia (`DIST_MIN`..`DIST_MAX`: la troya queda entre el 25% y el 75% de la barra, el centro al 50%; así las tapitas cercanas no exigen soltar apenas se aprieta), puntería hasta ±`AIM_MAX`. Pulso: `ERR_DIST`, `ERR_AIM`. Vuela en parábola desde `HAND` en `tr.T` segundos, de punta hacia adelante, y se endereza al bajar.

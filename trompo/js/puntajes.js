@@ -27,7 +27,8 @@ function roundData() {
 }
 // Termina cuando se lanzaron los 10 trompos, el último se cayó y las tapitas quedaron quietas
 function updateRound(dt) {
-  if (round.over || round.thrown < TIROS_POR_PARTIDA || trompoActivo() || tapasMoviendo()) { round.settle = 0; return; }
+  if (match.mode !== 'practica') return;   // el partido termina sus rondas en js/partido.js
+  if (round.over || round.thrown < TIROS_POR_PARTIDA || trompoActivo(tr) || tapasMoviendo()) { round.settle = 0; return; }
   round.settle += dt;
   if (round.settle >= END_SETTLE) endRound();
 }
@@ -132,7 +133,8 @@ let myLastId = null;
 function openRanking() {
   rankOpen = true;
   rankEl.hidden = false;
-  const over = round.over;
+  const over = round.over && match.mode === 'practica';   // en un partido, T muestra el ranking de práctica
+  rankEl.classList.remove('partido'); $r('finModo').hidden = !over; $r('finAgain').textContent = 'Jugar otra vez';
   $r('finTitle').textContent = over ? '¡Se acabaron los tiros!' : '🏆 Mejores puntajes';
   $r('finResult').hidden = !over;
   $r('finForm').hidden = !over || round.saved;
@@ -151,7 +153,7 @@ function openRanking() {
   }
   refreshRankList();
 }
-function closeRanking() { rankEl.hidden = true; rankOpen = false; }
+function closeRanking() { rankEl.hidden = true; rankOpen = false; rankEl.classList.remove('partido'); }
 
 async function refreshRankList() {
   $r('finList').innerHTML = '<li class="empty">Cargando...</li>';
@@ -195,7 +197,7 @@ $r('finForm').addEventListener('submit', async e => {
   } finally { $r('finSave').disabled = false; }
 });
 
-$r('finAgain').addEventListener('click', newRound);
+$r('finAgain').addEventListener('click', () => (match.mode === 'rival' ? startMatch() : (newRound(), showMsg(startMsg()))));
 $r('finClose').addEventListener('click', closeRanking);
 document.getElementById('btnRank').addEventListener('click', () => rankOpen && !round.over ? closeRanking() : openRanking());
 addEventListener('keydown', e => {

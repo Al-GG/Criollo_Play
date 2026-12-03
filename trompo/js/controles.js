@@ -15,7 +15,7 @@ addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;   // escribiendo el nombre: no mover nada
   keys[e.code] = true;
   if (e.code === 'Space') e.preventDefault();
-  if (e.code === 'KeyR' && !uiBlocked()) newRound();
+  if (e.code === 'KeyR' && !modoOpen) openModo();   // elegir modo / partida nueva
   if (e.code === 'KeyC') toggleCam();
 });
 addEventListener('keyup', e => keys[e.code] = false);
@@ -70,7 +70,7 @@ document.querySelectorAll('#touch button[data-key]').forEach(btn => {
   btn.addEventListener('pointercancel', up);
   btn.addEventListener('lostpointercapture', up);
 });
-document.getElementById('btnReset').addEventListener('click', () => { if (!uiBlocked()) newRound(); });
+document.getElementById('btnReset').addEventListener('click', () => { if (!modoOpen) openModo(); });
 document.getElementById('btnCam').addEventListener('click', toggleCam);
 // C o 🎥: rota entre las cámaras
 const CAM_ORDEN = [['jugador', 'Juego'], ['cerca', 'Siguiendo al trompo'], ['arriba', 'Desde arriba']];
@@ -80,10 +80,12 @@ function toggleCam() {
   showToast('🎥 ' + CAM_ORDEN[i][1], 'cam');
 }
 
-const uiBlocked = () => rankOpen;
+const uiBlocked = () => rankOpen || modoOpen;
 const THROW_GAP = 0.35;   // pausa mínima entre que aterriza y se puede volver a cargar (s)
-// Se puede cargar con el trompo bailando (al lanzar, el que baila se recoge), pero no mientras va en el aire
-const canThrow = () => !uiBlocked() && !round.over && round.thrown < TIROS_POR_PARTIDA && tr.estado !== 'vuelo' && round.waitNext <= 0;
+// Práctica: se puede cargar con el trompo bailando (al lanzar, el que baila se recoge), pero no mientras va en el aire.
+// Partido: un tiro por ronda, cuando te toca (js/partido.js).
+const canThrow = () => !uiBlocked() && tr.estado !== 'vuelo' && round.waitNext <= 0 &&
+  (match.mode === 'rival' ? puedeTirarJugador() : !round.over && round.thrown < TIROS_POR_PARTIDA);
 
 function updateControls(dt) {
   // Puntería con rampa suave
@@ -128,7 +130,7 @@ function updateControls(dt) {
 function lanzar(power, aim) {
   launchTrompo(power, aim);
   personajeLanzo();
-  round.thrown++;
+  if (match.mode === 'rival') partidoJugadorLanzo(); else round.thrown++;
   ctl.lastPower = power;
   ctl.aimReset = true;
   round.waitNext = THROW_GAP;

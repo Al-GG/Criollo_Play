@@ -1,5 +1,6 @@
 'use strict';
-// El que lanza: muñeco articulado (el mismo de Volantines y el Sapito) con un trompo en la mano.
+// Los que lanzan: muñeco articulado (el mismo de Volantines y el Sapito) con un trompo en la mano.
+// El jugador está aquí; el rival del partido se arma en js/partido.js con buildCharacter y poseRig.
 // Al cargar levanta el brazo por detrás de la cabeza; al soltar lo baja de golpe hacia adelante (el lanzamiento).
 // (Script clásico: comparte variables con los demás archivos de js/. Ver el orden de carga en index.html.)
 
@@ -60,7 +61,7 @@ function buildCharacter(look = {}) {
   };
   const armL = makeArm(-1), armR = makeArm(1);
   // Trompo en la mano derecha (se esconde al lanzarlo)
-  const enMano = buildTrompo().root;
+  const enMano = buildTrompo(look.trompo).root;
   enMano.position.set(0, -0.07, -0.02); enMano.rotation.x = Math.PI;   // con la púa hacia afuera, entre los dedos
   armR.hand.add(enMano);
   return { root, hips, torso, headG, legL, legR, armL, armR, enMano };
@@ -101,22 +102,26 @@ function updateTransparencia(dt) {
 
 function updatePersonaje(dt) {
   updateTransparencia(dt);
-  const r = jugador, t = time, breath = Math.sin(t * 2.2) * 0.015;
+  poseRig(jugador, anim, dt, ctl.charging ? ctl.power : null, jugadorTieneTrompo());
+}
+// Pose de un lanzador (el jugador o el rival). carga: fuerza 0..1 mientras carga, o null. conTrompo: si se ve el de la mano.
+function poseRig(r, a, dt, carga, conTrompo) {
+  const t = time + (a.fase || 0), breath = Math.sin(t * 2.2) * 0.015;
   // Pose de espera: el trompo en la mano, delante del pecho
   let sx = 0.55, sz = -0.1, ex = 1.1, lsx = 0.15, lsz = 0.12, lex = 0.3, tx = breath, hx = 0.2, knee = 0.08;
-  if (ctl.charging) {   // carga: el brazo sube por detrás de la cabeza, más mientras más fuerza
-    const c = ctl.power;
+  if (carga !== null) {   // carga: el brazo sube por detrás de la cabeza, más mientras más fuerza
+    const c = carga;
     sx = -2.2 - 0.5 * c; sz = -0.15; ex = 1.0 + 0.6 * c; tx = -0.12 - 0.1 * c + breath; knee = 0.15 + 0.2 * c;
     lsx = 0.9; lsz = 0.25;   // el otro brazo apunta hacia adelante
   }
-  if (anim.swing >= 0) {   // lanzamiento: el brazo baja de golpe hacia adelante y el cuerpo acompaña
-    anim.swing += dt / 0.35;
-    const k = Math.sin(Math.min(1, anim.swing) * Math.PI / 2);
+  if (a.swing >= 0) {   // lanzamiento: el brazo baja de golpe hacia adelante y el cuerpo acompaña
+    a.swing += dt / 0.35;
+    const k = Math.sin(Math.min(1, a.swing) * Math.PI / 2);
     sx = lerp(-2.6, 1.0, k); ex = lerp(1.4, 0.1, k); tx = lerp(-0.2, 0.35, k) + breath; knee = 0.3 * k; lsx = lerp(0.9, -0.3, k);
-    if (anim.swing >= 1.6) anim.swing = -1;
+    if (a.swing >= 1.6) a.swing = -1;
   }
-  r.enMano.visible = anim.swing < 0 && tr.estado !== 'vuelo' && round.thrown < TIROS_POR_PARTIDA && !round.over;
-  const s = Math.min(1, dt * (anim.swing >= 0 ? 30 : 12));
+  r.enMano.visible = a.swing < 0 && conTrompo;
+  const s = Math.min(1, dt * (a.swing >= 0 ? 30 : 12));
   r.armR.shoulder.rotation.x += (sx - r.armR.shoulder.rotation.x) * s;
   r.armR.shoulder.rotation.z += (sz - r.armR.shoulder.rotation.z) * s;
   r.armR.elbow.rotation.x += (ex - r.armR.elbow.rotation.x) * s;

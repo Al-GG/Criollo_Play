@@ -17,6 +17,23 @@
 </div>
 <!-- Marca de la plataforma -->
 <a id="brand" href="../" title="Volver a Criollo Play"><img src="../volantines/img/volantin.svg" alt=""><span>Criollo <b>Play</b></span></a>
+<!-- Marcador del partido (va donde está el logo; js/partido.js) -->
+<div id="marcador">
+  <div class="turno" id="mTurno">Ronda 1 de 10</div>
+  <div class="fila" id="mFila0"><span class="n" id="mName0">Tú</span><b id="mPts0">0</b></div>
+  <div class="fila rival" id="mFila1"><span class="n" id="mName1">Rival</span><b id="mPts1">0</b></div>
+</div>
+<!-- Elegir modo: práctica o partido contra un rival (js/partido.js) -->
+<div id="modo" hidden>
+  <div class="box">
+    <div class="brandBig"><img src="../volantines/img/volantin.svg" alt=""><span>Criollo <b>Play</b></span></div>
+    <h2>🌀 El trompo en la troya</h2>
+    <button class="op practica" data-modo="practica"><span class="ic">🎯</span><span><b>Práctica</b><small>10 tiros. Tu puntaje entra al ranking.</small></span></button>
+    <div class="sep">Partido: 10 rondas, cada uno con su trompo. Gana el que suma más.</div>
+    <button class="op" data-modo="rival"><span class="ic">👨</span><span><b>Don Beto</b><small>Tapita 50 · cada segundo bailando 5 · pegarle desde arriba 100 · tumbarlo 75 · sacarlo de la troya 50</small></span></button>
+    <button id="modoVolver" class="link" hidden>Volver al juego</button>
+  </div>
+</div>
 <div id="power" title="Fuerza"><i id="powerFill"></i><span>Fuerza</span></div>
 <!-- Puntería: se llena desde el centro hacia el lado al que apuntas -->
 <div id="aimBar" title="Puntería"><i id="aimFill"></i><b id="aimMark"></b><span>◀ Puntería ▶</span></div>
@@ -36,7 +53,7 @@
 <button id="btnCam" class="top" aria-label="Cambiar cámara" title="Cambiar cámara (C)">🎥</button>
 <button id="btnReset" class="top" aria-label="Nueva partida" title="Nueva partida (R)">↻</button>
 <div id="help">
-  <b>ESPACIO / click</b> mantener para la fuerza, soltar para lanzar &nbsp;·&nbsp; <b>otra vez al caer</b>: el tirón &nbsp;·&nbsp; <b>A D / ← →</b> o arrastrar: apuntar &nbsp;·&nbsp; <b>C</b> cámara &nbsp;·&nbsp; <b>R</b> nueva partida &nbsp;·&nbsp; <b>T</b> puntajes
+  <b>ESPACIO / click</b> mantener para la fuerza, soltar para lanzar &nbsp;·&nbsp; <b>otra vez al caer</b>: el tirón &nbsp;·&nbsp; <b>A D / ← →</b> o arrastrar: apuntar &nbsp;·&nbsp; <b>C</b> cámara &nbsp;·&nbsp; <b>R</b> nueva partida / cambiar modo &nbsp;·&nbsp; <b>T</b> puntajes
   <br>10 tiros · Tapita fuera de la troya 50 · Cada segundo bailando 5 · Si cae encima de una tapita: ¡quiñe!
 </div>
 <!-- Fin de la partida y ranking de puntajes máximos (js/puntajes.js) -->
@@ -55,6 +72,7 @@
     <h3 id="finRankH">Ranking <small id="finWhere"></small></h3>
     <ol id="finList"></ol>
     <button id="finAgain" class="wide" hidden>Jugar otra vez</button>
+    <button id="finModo" class="link" hidden>Cambiar modo</button>
     <button id="finClose" class="link">Cerrar</button>
   </div>
 </div>
@@ -68,7 +86,7 @@
 (function () {
   const ARCHIVOS = [
     'js/lib/three.js',
-    'js/escena.js', 'js/trompo.js', 'js/personaje.js', 'js/controles.js', 'js/puntajes.js', 'js/main.js',
+    'js/escena.js', 'js/trompo.js', 'js/personaje.js', 'js/controles.js', 'js/puntajes.js', 'js/partido.js', 'js/main.js',
   ];
   let i = 0;
   function siguiente() {

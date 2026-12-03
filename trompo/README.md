@@ -14,7 +14,22 @@ Tienes **10 tiros**. En cada uno:
 
 Mientras baila, el trompo camina por la troya y **escupe las tapitas que toca**: mientras más rápido gira, más lejos las manda. Si cae justo encima de una tapita es un **quiñe** y la tapita sale volando. Puedes lanzar el siguiente tiro con el trompo bailando: el anterior se recoge.
 
-## Puntaje
+## Modos
+
+- **Práctica:** 10 tiros solo, y tu puntaje entra al ranking.
+- **Partido contra Don Beto:** 10 rondas, cada uno con su trompo. Don Beto se para en cualquier parte alrededor de la troya, a tu misma distancia, y puede ser diestro (su trompo gira igual que el tuyo) o zurdo (gira al revés: los choques son distintos). En cada ronda se sortea quién tira primero, o si tiran juntos a la cuenta de tres. Su trompo es verde y amarillo.
+
+| En el partido | Puntos |
+|---|---|
+| Tapita que sacas de la troya | 50 |
+| Cada segundo bailando | 5 |
+| Pegarle desde arriba (quiño: tu trompo cae encima del suyo) | 100 |
+| Tumbarlo (se cae por tu golpe y el tuyo sigue bailando) | 75 |
+| Sacarlo de la troya de un golpe | 50 |
+
+Cuando dos trompos chocan: si giran para el mismo lado se rozan fuerte y salen rebotando (un chispazo); si giran al revés casi ruedan uno sobre el otro y el más rápido le pasa giro al más lento. Cada choque los ladea, y más al que gira lento.
+
+## Puntaje de la práctica
 
 | | Puntos |
 |---|---|
@@ -31,7 +46,7 @@ Al terminar, escribes tu nombre y entras al ranking.
 | Tirón | Apretar otra vez justo al caer | Tocar **Lanzar** otra vez justo al caer |
 | Apuntar | `A` `D` o flechas, o arrastrar el mouse mientras cargas | botones ◀ ▶, o arrastrar el dedo mientras cargas |
 | Cambiar cámara (juego, siguiendo al trompo o desde arriba) | `C` | 🎥 |
-| Nueva partida | `R` | ↻ |
+| Nueva partida / cambiar modo | `R` | ↻ |
 | Mejores puntajes | `T` | 🏆 |
 
 ## Física
@@ -59,6 +74,7 @@ js/
   personaje.js    el que lanza
   controles.js    apuntar, cargar, tirón, botones táctiles
   puntajes.js     partida de 10 tiros y ranking (habla con el backend)
+  partido.js      partido contra un rival: rondas, puntería del rival, puntos y marcador
   main.js         ciclo principal y HUD
 ```
 

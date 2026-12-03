@@ -178,3 +178,59 @@ body.touch #aimBar { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); wid
   text-shadow: 0 2px 8px rgba(0,0,0,0.55); pointer-events: none; opacity: 0; transition: opacity 0.15s, transform 0.15s;
 }
 #tironHint.on { opacity: 0.9; transform: translate(-50%, 0) scale(1); }
+
+/* ---- Partido: marcador (en vez del logo) ---- */
+#marcador {
+  display: none; position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: 188px; z-index: 4;
+  min-width: 170px; background: rgba(0,0,0,0.45); border-radius: 12px; padding: 6px 12px 8px; color: #fff;
+  font: 600 14px system-ui, sans-serif; pointer-events: none; text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+}
+body.partido #marcador { display: block; }
+body.partido #brand { display: none; }
+#marcador .turno { font-size: 11px; opacity: 0.85; text-align: center; letter-spacing: 0.5px; text-transform: uppercase; }
+#marcador .fila { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 2px 6px; border-radius: 7px; margin-top: 2px; }
+#marcador .fila b { font-size: 20px; }
+#marcador .fila.rival b { color: #f0c27a; }
+#marcador .fila.activo { background: rgba(255,210,63,0.28); }
+#marcador .fila.activo .n::before { content: '▶ '; color: #ffd23f; }
+body.touch #marcador { top: calc(68px + env(safe-area-inset-top, 0px)); right: 12px; min-width: 140px; font-size: 12px; padding: 4px 10px 6px; }
+body.touch #marcador .fila b { font-size: 16px; }
+@media (orientation: portrait) {
+  body.touch #marcador { top: calc(12px + env(safe-area-inset-top, 0px)); right: 66px; min-width: 0; width: 124px; box-sizing: border-box; padding: 4px 8px 6px; }
+  body.touch #marcador .fila { gap: 6px; padding: 2px 4px; }
+  body.touch #marcador .fila .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body.touch.partido #hud { max-width: calc(100vw - 204px); }   /* que no quede debajo del marcador */
+}
+
+/* ---- Elegir modo ---- */
+#modo {
+  position: fixed; inset: 0; z-index: 23; display: flex; align-items: center; justify-content: center;
+  background: rgba(10, 30, 50, 0.28);   /* clarito: que se vea el lugar detrás */ padding: 16px; overflow-y: auto;
+}
+#modo .box {
+  background: rgba(255,255,255,0.97); color: #222; border-radius: 16px; padding: 18px 20px; width: 380px; max-width: 100%;
+  text-align: center; box-shadow: 0 6px 20px rgba(0,0,0,0.3); font: 14px system-ui, sans-serif; margin: auto;
+}
+#modo .brandBig { display: flex; align-items: center; justify-content: center; gap: 10px; color: #222; font: 800 28px system-ui, sans-serif; }
+#modo .brandBig img { width: 42px; height: 42px; }
+#modo .brandBig b { color: #e0a800; }
+#modo h2 { margin: 4px 0 12px; font-size: 20px; }
+#modo .op {
+  display: flex; align-items: center; gap: 12px; width: 100%; margin: 8px 0; padding: 10px 14px; text-align: left;
+  border: 2px solid #e2e5ea; border-radius: 12px; background: #fff; cursor: pointer; font: 14px system-ui, sans-serif; color: #222;
+}
+#modo .op:hover { border-color: #2e8b2e; background: #f3fbf3; }
+#modo .op.practica { border-color: #2e8b2e; }
+#modo .op .ic { font-size: 28px; width: 36px; text-align: center; }
+#modo .op b { display: block; font-size: 16px; }
+#modo .op small { color: #666; }
+#modo .sep { margin: 14px 0 4px; color: #555; font-size: 13px; }
+
+/* ---- Final del partido ---- */
+#fin.partido #finRankH, #fin.partido #finList { display: none; }
+#fin .turnos { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 14px; }
+#fin .turnos th { font-weight: 600; color: #777; font-size: 12px; padding: 2px 4px; }
+#fin .turnos td { padding: 4px; text-align: center; border-top: 1px solid #eee; }
+#fin .turnos td:first-child { text-align: left; font-weight: 600; }
+#fin .turnos td small { color: #999; font-weight: 400; }
+#modo .link { background: none; border: 0; color: #555; margin-top: 8px; text-decoration: underline; font: 14px system-ui, sans-serif; cursor: pointer; }
