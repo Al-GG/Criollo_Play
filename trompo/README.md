@@ -47,6 +47,7 @@ Al terminar, escribes tu nombre y entras al ranking.
 | Apuntar | `A` `D` o flechas, o arrastrar el mouse mientras cargas | botones ◀ ▶, o arrastrar el dedo mientras cargas |
 | Cambiar cámara (juego, siguiendo al trompo o desde arriba) | `C` | 🎥 |
 | Nueva partida / cambiar modo | `R` | ↻ |
+| Cambiar escenario | `E` | 🗺 |
 | Mejores puntajes | `T` | 🏆 |
 
 ## Física
@@ -57,9 +58,15 @@ El trompo tiene física de trompo de verdad, simplificada:
 - El eje **da vueltas** (precesión), más rápido mientras menos gira, y la púa se va corriendo por el suelo según para dónde está ladeado.
 - Cada vez que choca una tapita pierde un poco de giro.
 
-## El lugar
+## Escenarios
 
-Un patio de tierra de pueblo: pared de adobe encalada con tejas, el almacén de la esquina, pimientos, una banca y flores en tarros. Puede tocar de día o de tarde (`?hora=tarde` lo fija).
+Cada partida sale en un lugar distinto, al azar:
+- **Patio de tierra** del almacén del pueblo: pared de adobe encalada con tejas, pimientos, una banca y flores en tarros.
+- **Patio del colegio** (escuela rural): muro con zócalo azul, la bandera flameando, la campana, aromos con flores amarillas y un luche rayado en la tierra.
+- **Plaza de Armas**: maicillo, pileta, glorieta, palmeras chilenas, bancas verdes y palomas que caminan y picotean.
+- **Calle de cerro** en Valparaíso: tierra colorada, casas de colores subiendo el cerro, escalera, cables y un perro durmiendo.
+
+También cambia el **momento del día**: día, tarde o noche (se prenden los faroles y algunas ventanas). Con `E` o el botón 🗺 se cambia de lugar; `?escenario=plaza` (o `pueblo`, `colegio`, `cerro`) lo fija y `?hora=noche` (o `dia`, `tarde`) fija la hora. El pasto y las plantas se mecen con el viento.
 
 ## Estructura del código
 
@@ -69,7 +76,8 @@ css/estilos.css   estilos
 img/trompo.svg    ícono
 js/
   lib/three.js    three.js (copia local)
-  escena.js       render, cámaras, luces y el patio con la troya
+  escena.js       qué lugar y hora tocan, render, cámaras, luces, suelo, la troya y el viento
+  lugares.js      arma cada lugar: pueblo, colegio, plaza y cerro (y los faroles de noche)
   trompo.js       el trompo y las tapitas: lanzamiento, tirón y física del baile
   personaje.js    el que lanza
   controles.js    apuntar, cargar, tirón, botones táctiles

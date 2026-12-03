@@ -56,8 +56,9 @@
 <button id="btnRank" class="top" aria-label="Mejores puntajes" title="Mejores puntajes (T)">🏆<i id="rankDot"></i></button>
 <button id="btnCam" class="top" aria-label="Cambiar cámara" title="Cambiar cámara (C)">🎥</button>
 <button id="btnReset" class="top" aria-label="Nueva partida" title="Nueva partida (R)">↻</button>
+<button id="btnScene" class="top" aria-label="Cambiar escenario" title="Cambiar escenario (E)">🗺</button>
 <div id="help">
-  <b>ESPACIO / click</b> mantener para la fuerza, soltar para lanzar &nbsp;·&nbsp; <b>otra vez al caer</b>: el tirón &nbsp;·&nbsp; <b>A D / ← →</b> o arrastrar: apuntar &nbsp;·&nbsp; <b>C</b> cámara &nbsp;·&nbsp; <b>R</b> nueva partida / cambiar modo &nbsp;·&nbsp; <b>T</b> puntajes
+  <b>ESPACIO / click</b> mantener para la fuerza, soltar para lanzar &nbsp;·&nbsp; <b>otra vez al caer</b>: el tirón &nbsp;·&nbsp; <b>A D / ← →</b> o arrastrar: apuntar &nbsp;·&nbsp; <b>C</b> cámara &nbsp;·&nbsp; <b>E</b> escenario &nbsp;·&nbsp; <b>R</b> nueva partida / cambiar modo &nbsp;·&nbsp; <b>T</b> puntajes
   <br>10 tiros · Tapita fuera de la troya 50 · Cada segundo bailando 5 · Si cae encima de una tapita: ¡quiñe!
 </div>
 <!-- Fin de la partida y ranking de puntajes máximos (js/puntajes.js) -->
@@ -90,7 +91,7 @@
 (function () {
   const ARCHIVOS = [
     'js/lib/three.js',
-    'js/escena.js', 'js/trompo.js', 'js/personaje.js', 'js/controles.js', 'js/puntajes.js', 'js/partido.js', 'js/main.js',
+    'js/escena.js', 'js/lugares.js', 'js/trompo.js', 'js/personaje.js', 'js/controles.js', 'js/puntajes.js', 'js/partido.js', 'js/main.js',
   ];
   let i = 0;
   function siguiente() {

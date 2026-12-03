@@ -1,5 +1,6 @@
 'use strict';
-// Escena: render, cámaras, luces y el patio de tierra con la troya (el círculo donde se hace bailar el trompo)
+// Escena: qué lugar y qué hora tocan, render, cámaras, luces, el suelo con la troya (el círculo donde se hace bailar
+// el trompo) y el viento visual. Cada lugar se arma en js/lugares.js.
 // (Script clásico: comparte variables con los demás archivos de js/. Ver el orden de carga en index.html.)
 
 const V3 = THREE.Vector3;
@@ -7,15 +8,50 @@ const clamp = THREE.MathUtils.clamp;
 const lerp = THREE.MathUtils.lerp;
 const DEG = Math.PI / 180;
 
-// ---------- Momento del día ----------
-// Al azar en cada partida; ?hora=tarde lo fuerza.
-const HORAS = {
-  dia:   { name: 'Día',   sky: 0xa9d6f0, fog: [14, 40], hemi: [0xdfefff, 0x8a6a4a, 1.25], sun: [0xfff3dc, 2.4], sunPos: [3, 7, 2.5] },
-  tarde: { name: 'Tarde', sky: 0xf0a870, fog: [12, 36], hemi: [0xffd2a8, 0x6a4a3a, 1.1], sun: [0xff9a4a, 2.1], sunPos: [6, 2.4, 0.8] },
+// ---------- Escenarios ----------
+// Uno al azar por partida (sin repetir el anterior). ?escenario=plaza lo fuerza; la tecla E o el botón 🗺 cambia.
+// suelo: textura del suelo (SUELOS). Los adornos de cada lugar están en js/lugares.js.
+const ESCENARIOS = {
+  pueblo:  { name: 'Patio de tierra', place: 'Almacén del pueblo', sky: 0xa9d6f0, fog: [14, 40],
+             hemi: [0xdfefff, 0x8a6a4a, 1.25], sun: [0xfff3dc, 2.4], suelo: 'tierra' },
+  colegio: { name: 'Patio del colegio', place: 'Escuela rural', sky: 0xb4dcf4, fog: [16, 45],
+             hemi: [0xe8f4ff, 0x9a8060, 1.3], sun: [0xfff6e2, 2.4], suelo: 'colegio' },
+  plaza:   { name: 'Plaza', place: 'Plaza de Armas', sky: 0xa6d4f2, fog: [18, 50],
+             hemi: [0xe6f4ff, 0x8f8a5a, 1.3], sun: [0xfff3dc, 2.4], suelo: 'maicillo' },
+  cerro:   { name: 'Calle de cerro', place: 'Valparaíso', sky: 0x9fcdec, fog: [20, 60],
+             hemi: [0xe2f0ff, 0x8a5a40, 1.3], sun: [0xfff0d8, 2.4], suelo: 'rojiza' },
 };
-const HORA_KEY = (k => (HORAS[k] ? k : Object.keys(HORAS)[Math.floor(Math.random() * 2)]))(new URLSearchParams(location.search).get('hora'));
+// ---------- Momento del día ----------
+// Al azar en cada partida (?hora=noche lo fuerza). El día usa los colores de cada lugar; la tarde y la noche los cambian.
+// De noche se agregan faroles que alumbran la troya (js/lugares.js).
+const HORAS = {
+  dia:   { name: 'Día' },
+  tarde: { name: 'Tarde', sky: 0xf0a870, fog: [12, 36], hemi: [0xffd2a8, 0x6a4a3a, 1.1], sun: [0xff9a4a, 2.1], sunPos: [6, 2.4, 0.8] },
+  noche: { name: 'Noche', sky: 0x0c1330, fog: [9, 30], hemi: [0x40508e, 0x2a2018, 0.55], sun: [0x8fa4ff, 0.35], sunPos: [-3, 7, 2] },
+};
+const HORA_KEY = (k => (HORAS[k] ? k : Object.keys(HORAS)[Math.floor(Math.random() * 3)]))(new URLSearchParams(location.search).get('hora'));
 const HORA = HORAS[HORA_KEY];
-const LUGAR = { name: 'Patio de tierra', place: 'Pueblo' };
+const ESC_KEYS = Object.keys(ESCENARIOS);
+function pickEscenario() {
+  const asked = new URLSearchParams(location.search).get('escenario');
+  if (ESCENARIOS[asked]) return asked;
+  let last = null;
+  try { last = localStorage.getItem('trompo.ultimoEscenario'); } catch (e) {}
+  const opciones = ESC_KEYS.filter(k => k !== last);
+  const k = opciones[Math.floor(Math.random() * opciones.length)];
+  try { localStorage.setItem('trompo.ultimoEscenario', k); } catch (e) {}
+  return k;
+}
+const ESC_KEY = pickEscenario();
+const ESC = ESCENARIOS[ESC_KEY];
+// Colores y luces: los del lugar, cambiados por el momento del día si corresponde
+const LUZ = { sky: HORA.sky ?? ESC.sky, fog: HORA.fog ?? ESC.fog, hemi: HORA.hemi ?? ESC.hemi, sun: HORA.sun ?? ESC.sun, sunPos: HORA.sunPos ?? [3, 7, 2.5] };
+// Cambiar al siguiente escenario (recarga la página con ?escenario=...)
+function nextEscenario() {
+  const next = ESC_KEYS[(ESC_KEYS.indexOf(ESC_KEY) + 1) % ESC_KEYS.length];
+  try { localStorage.setItem('trompo.ultimoEscenario', next); } catch (e) {}
+  location.search = '?escenario=' + next;
+}
 
 // ---------- Medidas de la cancha ----------
 const CIRCLE_R = 0.6;    // radio de la troya (el círculo rayado en la tierra), centrada en el origen
@@ -29,8 +65,8 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(HORA.sky);
-scene.fog = new THREE.Fog(HORA.sky, HORA.fog[0], HORA.fog[1]);
+scene.background = new THREE.Color(LUZ.sky);
+scene.fog = new THREE.Fog(LUZ.sky, LUZ.fog[0], LUZ.fog[1]);
 
 // ---------- Cámaras ----------
 // "jugador": detrás del que lanza, mirando la troya. "cerca": sigue al trompo de cerca (js/trompo.js la mueve).
@@ -69,9 +105,9 @@ function updateCamera(dt) {
 }
 
 // ---------- Luces ----------
-scene.add(new THREE.HemisphereLight(HORA.hemi[0], HORA.hemi[1], HORA.hemi[2]));
-const sun = new THREE.DirectionalLight(HORA.sun[0], HORA.sun[1]);
-sun.position.set(...HORA.sunPos);
+scene.add(new THREE.HemisphereLight(LUZ.hemi[0], LUZ.hemi[1], LUZ.hemi[2]));
+const sun = new THREE.DirectionalLight(LUZ.sun[0], LUZ.sun[1]);   // de noche hace de luna
+sun.position.set(...LUZ.sunPos);
 sun.target.position.set(0, 0, 0);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -100,15 +136,24 @@ function speckle(g, w, h, base, n, rgb, alpha = [0.25, 0.4]) {
 const lam = c => new THREE.MeshLambertMaterial({ color: c });
 const conSombra = (m, recibe = false) => { m.castShadow = true; m.receiveShadow = recibe; return m; };
 
-// ---------- Suelo: tierra apisonada, más lisa en la cancha ----------
-const tierraTex = canvasTex(512, 512, (g, w, h) => {
-  speckle(g, w, h, '#a97d55', 9000, [120, 88, 58]);
-  for (let i = 0; i < 70; i++) {   // piedrecitas
-    g.fillStyle = `rgba(${150 + Math.random() * 50 | 0},${130 + Math.random() * 40 | 0},${110 + Math.random() * 30 | 0},0.8)`;
-    g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 1.5 + Math.random() * 2.5, 1 + Math.random() * 2, Math.random() * 3, 0, 7); g.fill();
-  }
-}, 30);
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ map: tierraTex, roughness: 1 }));
+// ---------- Suelo: según el lugar, y más liso y pisado en la cancha ----------
+// Tierra con piedrecitas: color de fondo, color de los granos y cuántas piedrecitas
+function sueloTierra(base, rgb, piedras) {
+  return canvasTex(512, 512, (g, w, h) => {
+    speckle(g, w, h, base, 9000, rgb);
+    for (let i = 0; i < piedras; i++) {
+      g.fillStyle = `rgba(${150 + Math.random() * 50 | 0},${130 + Math.random() * 40 | 0},${110 + Math.random() * 30 | 0},0.8)`;
+      g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 1.5 + Math.random() * 2.5, 1 + Math.random() * 2, Math.random() * 3, 0, 7); g.fill();
+    }
+  }, 30);
+}
+const SUELOS = {
+  tierra:   () => sueloTierra('#a97d55', [120, 88, 58], 70),     // tierra apisonada del pueblo
+  colegio:  () => sueloTierra('#b89a74', [140, 112, 80], 40),    // patio de tierra clara, muy pisado
+  maicillo: () => sueloTierra('#c9a46e', [175, 140, 95], 260),   // maicillo de plaza: gravilla amarilla
+  rojiza:   () => sueloTierra('#a0603e', [130, 72, 48], 90),     // tierra colorada de cerro
+};
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ map: SUELOS[ESC.suelo](), roughness: 1 }));
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
@@ -151,119 +196,30 @@ const raya = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.03), new THREE.MeshLa
 raya.rotation.x = -Math.PI / 2; raya.position.set(0.1, 0.004, RAYA_Z);
 scene.add(raya);
 
-// ---------- El patio ----------
+// ---------- Lo que se mueve y el viento visual ----------
 const AMBIENTE = [];   // cosas que se mueven: f(t)
-// Pared de adobe encalada al fondo, con tejas arriba y una puerta de almacén
-const adobeTex = canvasTex(512, 256, (g, w, h) => {
-  speckle(g, w, h, '#efe6d6', 5000, [215, 200, 180], [0.15, 0.3]);
-  g.fillStyle = 'rgba(160,120,80,0.35)';   // desconchado: se ve el adobe
-  for (let i = 0; i < 9; i++) { g.beginPath(); g.ellipse(Math.random() * w, h * 0.5 + Math.random() * h * 0.5, 10 + Math.random() * 30, 5 + Math.random() * 14, 0, 0, 7); g.fill(); }
-  const gr = g.createLinearGradient(0, h * 0.75, 0, h); gr.addColorStop(0, 'rgba(150,110,70,0)'); gr.addColorStop(1, 'rgba(150,110,70,0.55)');
-  g.fillStyle = gr; g.fillRect(0, 0, w, h);   // tierra salpicada abajo
-}, 0);
-adobeTex.wrapS = THREE.RepeatWrapping; adobeTex.repeat.set(3, 1);
-const PARED_Z = -3.4;
-const pared = conSombra(new THREE.Mesh(new THREE.BoxGeometry(16, 2.1, 0.45), new THREE.MeshLambertMaterial({ map: adobeTex })), true);
-pared.position.set(0, 1.05, PARED_Z); scene.add(pared);
-const tejaTex = canvasTex(256, 64, (g, w, h) => {
-  g.fillStyle = '#9a4a2a'; g.fillRect(0, 0, w, h);
-  for (let x = 0; x < w; x += 16) {
-    const gr = g.createLinearGradient(x, 0, x + 16, 0);
-    gr.addColorStop(0, '#7a3418'); gr.addColorStop(0.5, '#c0663a'); gr.addColorStop(1, '#7a3418');
-    g.fillStyle = gr; g.fillRect(x, 0, 16, h);
-  }
-});
-tejaTex.wrapS = THREE.RepeatWrapping; tejaTex.repeat.set(40, 1);
-const tejado = conSombra(new THREE.Mesh(new THREE.BoxGeometry(16.4, 0.12, 0.8), new THREE.MeshLambertMaterial({ map: tejaTex })));
-tejado.position.set(0, 2.15, PARED_Z + 0.1); tejado.rotation.x = 0.25; scene.add(tejado);
-// Puerta del almacén, con un letrero pintado
-const puerta = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.75, 0.05), lam(0x2f6f5a));
-puerta.position.set(-2.4, 0.875, PARED_Z + 0.24); scene.add(puerta);
-const letreroTex = canvasTex(512, 128, (g, w, h) => {
-  g.fillStyle = '#f4ead2'; g.fillRect(0, 0, w, h);
-  g.strokeStyle = '#2f6f5a'; g.lineWidth = 8; g.strokeRect(6, 6, w - 12, h - 12);
-  g.fillStyle = '#7a2a1a'; g.font = 'bold 64px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText('Almacén La Esquina', w / 2, h / 2 + 4);
-});
-const letrero = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.5), new THREE.MeshLambertMaterial({ map: letreroTex }));
-letrero.position.set(-2.4, 1.85, PARED_Z + 0.23); scene.add(letrero);
-// Ventana con postigos
-const ventana = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.7, 0.04), lam(0x3b2a1a));
-ventana.position.set(2.2, 1.25, PARED_Z + 0.24); scene.add(ventana);
-for (const s of [-1, 1]) {
-  const postigo = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.72, 0.03), lam(0x2f6f5a));
-  postigo.position.set(2.2 + s * 0.62, 1.25, PARED_Z + 0.25); scene.add(postigo);
+const PARED_Z = -3.4;  // fondo del patio: las tapitas no pasan de aquí (cada lugar pone algo al fondo)
+// Viento solo visual (el pasto y las plantas se mecen; no afecta al trompo). Es el mismo efecto del Sapito.
+const windU = { uTime: { value: 0 } };
+const WIND_GLSL = `
+  uniform float uTime;
+  float rafaga(vec3 p) { return 0.55 + 0.45 * sin(uTime * 0.45 + p.x * 0.18 - p.z * 0.12); }
+  float meceX(vec3 p) { return sin(uTime * 0.9 + p.x * 0.7 + p.z * 0.4) + 0.2 * sin(uTime * 1.5 + p.z * 1.1); }
+`;
+// Le agrega el vaivén del viento a un material: se dobla más mientras más alto está el vértice (la base queda fija)
+function windMaterial(mat, amount, pivotY = 0) {
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.uTime = windU.uTime;
+    sh.vertexShader = WIND_GLSL + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      #ifdef USE_INSTANCING
+        wp = modelMatrix * instanceMatrix * vec4(position, 1.0);
+      #endif
+      float alto = max(0.0, position.y - ${pivotY.toFixed(3)});
+      float r = rafaga(wp.xyz);
+      transformed.x += meceX(wp.xyz) * r * ${amount.toFixed(4)} * alto;
+      transformed.z += cos(uTime * 0.7 + wp.x * 0.5) * r * ${(amount * 0.35).toFixed(4)} * alto;`);
+  };
+  return mat;
 }
-
-// Pimiento (árbol de hojas colgantes) a la izquierda, con su sombra fresca
-function arbol(x, z, s) {
-  const g = new THREE.Group();
-  const tronco = conSombra(new THREE.Mesh(new THREE.CylinderGeometry(0.12 * s, 0.2 * s, 2.2 * s, 9), lam(0x5a4030)));
-  tronco.position.y = 1.1 * s; tronco.rotation.z = 0.08; g.add(tronco);
-  const copa = new THREE.Group(); copa.position.y = 2.2 * s; g.add(copa);
-  const verde = [0x4f7a3a, 0x5d8a42, 0x46703a];
-  for (let i = 0; i < 14; i++) {
-    const r = (0.55 + Math.random() * 0.45) * s;
-    const m = conSombra(new THREE.Mesh(new THREE.SphereGeometry(r, 9, 7), lam(verde[i % 3])));
-    const a = Math.random() * 7, d = Math.random() * 1.1 * s;
-    m.position.set(Math.cos(a) * d, (Math.random() * 0.9 - 0.2) * s, Math.sin(a) * d);
-    m.scale.y = 0.8; copa.add(m);
-  }
-  g.position.set(x, 0, z); scene.add(g);
-  const fase = Math.random() * 6;
-  AMBIENTE.push(t => { copa.rotation.z = Math.sin(t * 0.7 + fase) * 0.025; copa.rotation.x = Math.sin(t * 0.5 + fase) * 0.02; });
-}
-arbol(-3.3, -1.6, 1.15);
-arbol(4.6, -2.4, 0.9);
-
-// Banca de madera a la derecha
-(function banca() {
-  const g = new THREE.Group(), mad = lam(0x8a5a32);
-  const asiento = conSombra(new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.06, 0.38), mad)); asiento.position.y = 0.45; g.add(asiento);
-  const respaldo = conSombra(new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.3, 0.05), mad)); respaldo.position.set(0, 0.75, -0.17); g.add(respaldo);
-  for (const x of [-0.65, 0.65]) for (const z of [-0.15, 0.15]) {
-    const pata = conSombra(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.45, 0.06), mad)); pata.position.set(x, 0.225, z); g.add(pata);
-  }
-  g.position.set(2.6, 0, -1.2); g.rotation.y = -0.5; scene.add(g);
-  // Una mochila olvidada en la banca
-  const mochila = conSombra(new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.36, 0.18), lam(0xc0392b)));
-  mochila.position.set(-0.35, 0.66, 0); mochila.rotation.y = 0.3; g.add(mochila);
-})();
-
-// Matas de pasto en las orillas (no en la cancha) y unos tarros con plantas junto a la pared
-(function pasto() {
-  const geo = new THREE.ConeGeometry(0.03, 0.22, 4); geo.translate(0, 0.11, 0);
-  const mat = new THREE.MeshLambertMaterial({ color: 0x6f8f3a });
-  const N = 1400, mesh = new THREE.InstancedMesh(geo, mat, N), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-  const col = new THREE.Color();
-  let n = 0;
-  while (n < N) {
-    const x = (Math.random() - 0.5) * 18, z = PARED_Z + 0.3 + Math.random() * 9;
-    if (Math.abs(x) < 2.6 && z > -2.2 && z < 3.2) continue;   // la cancha queda pelada
-    const sc = 0.5 + Math.random() * 0.9;
-    e.set((Math.random() - 0.5) * 0.5, Math.random() * 6, (Math.random() - 0.5) * 0.5);
-    m.compose(new V3(x, 0, z), q.setFromEuler(e), new V3(sc, sc, sc));
-    mesh.setMatrixAt(n, m);
-    mesh.setColorAt(n, col.setHSL(0.2 + Math.random() * 0.06, 0.45, 0.28 + Math.random() * 0.12));
-    n++;
-  }
-  scene.add(mesh);
-  for (const [x, c] of [[-0.8, 0xd93a3a], [0.3, 0xf2c84b], [1.2, 0xe86aa0]]) {
-    const tarro = conSombra(new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.3, 12), lam(0x9a9a9a)));
-    tarro.position.set(x, 0.15, PARED_Z + 0.42); scene.add(tarro);
-    const planta = conSombra(new THREE.Mesh(new THREE.SphereGeometry(0.2, 9, 7), lam(0x3f7a34)));
-    planta.position.set(x, 0.42, PARED_Z + 0.42); scene.add(planta);
-    for (let i = 0; i < 5; i++) {
-      const flor = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 5), lam(c));
-      const a = Math.random() * 7; flor.position.set(x + Math.cos(a) * 0.15, 0.5 + Math.random() * 0.08, PARED_Z + 0.42 + Math.sin(a) * 0.15); scene.add(flor);
-    }
-  }
-})();
-
-// Cerros a lo lejos (se ven por los lados de la pared)
-for (const [x, z, r, c] of [[-14, -16, 7, 0x8aa07a], [3, -20, 9, 0x7f9672], [16, -15, 6, 0x93a884], [-24, -6, 6, 0x8aa07a], [24, -4, 7, 0x8aa07a]]) {
-  const cerro = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), lam(c));
-  cerro.scale.y = 0.45; cerro.position.set(x, 0, z); scene.add(cerro);
-}
-
-function updateAmbience(t) { for (const f of AMBIENTE) f(t); }
+function updateAmbience(t) { windU.uTime.value = t; for (const f of AMBIENTE) f(t); }

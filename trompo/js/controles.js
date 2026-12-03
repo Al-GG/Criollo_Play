@@ -17,6 +17,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Space') e.preventDefault();
   if (e.code === 'KeyR' && !modoOpen) openModo();   // elegir modo / partida nueva
   if (e.code === 'KeyC') toggleCam();
+  if (e.code === 'KeyE') nextEscenario();   // recarga con el siguiente lugar
 });
 addEventListener('keyup', e => keys[e.code] = false);
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouseDown = false; canvasPointers.clear(); drag.id = null; drag.dx = 0; });
@@ -72,6 +73,7 @@ document.querySelectorAll('#touch button[data-key]').forEach(btn => {
 });
 document.getElementById('btnReset').addEventListener('click', () => { if (!modoOpen) openModo(); });
 document.getElementById('btnCam').addEventListener('click', toggleCam);
+document.getElementById('btnScene').addEventListener('click', nextEscenario);
 // C o 🎥: rota entre las cámaras
 const CAM_ORDEN = [['jugador', 'Juego'], ['cerca', 'Siguiendo al trompo'], ['arriba', 'Desde arriba']];
 function toggleCam() {
