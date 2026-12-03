@@ -250,3 +250,10 @@ body.touch #marcador .fila b { font-size: 16px; }
 }
 body.touch #pip { top: calc(150px + env(safe-area-inset-top, 0px)); bottom: auto; width: 25vw; }
 @media (orientation: portrait) { body.touch #pip { width: 38vw; aspect-ratio: 1; } }
+/* Celular horizontal: el cuadro chico se mide por el alto (que no tape ◀ ▶) y el marcador sube junto a los botones
+   de arriba (que no tape la barra de fuerza) */
+@media (orientation: landscape) {
+  body.touch #pip { width: auto; height: 34vh; aspect-ratio: 4 / 3; top: calc(118px + env(safe-area-inset-top, 0px)); }
+  body.touch #marcador { top: calc(12px + env(safe-area-inset-top, 0px)); right: 236px; }
+  body.touch #power { height: min(170px, calc(100vh - 235px)); }   /* en pantallas bajas no llega a los botones de arriba */
+}
