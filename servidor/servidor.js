@@ -43,7 +43,14 @@ const JUEGOS = {
     validar: d => d.rana + d.molino + d.puente + d.agujero <= 10 ? null : 'No caben más de 10 tejos en una partida',
     puntaje: d => d.rana * 50 + d.molino * 25 + d.puente * 10 + d.agujero * 5,
   },
-  // Aquí se agrega el tercer juego de Criollo Play.
+  trompo: {
+    nombre: 'Trompo',
+    campos: {   // partida de 5 tiros
+      tapitas:  { min: 0, max: 8, entero: true },     // tapitas que quedaron fuera de la troya (hay 8)
+      segundos: { min: 0, max: 200, entero: true },   // segundos que bailaron los trompos, sumados
+    },
+    puntaje: d => d.tapitas * 50 + d.segundos * 5,
+  },
 };
 
 // ---------- Base de datos ----------

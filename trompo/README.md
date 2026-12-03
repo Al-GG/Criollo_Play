@@ -1,0 +1,68 @@
+# Trompo · Criollo Play 🌀
+
+Tercer juego de [**Criollo Play**](../README.md): el **trompo**, el de toda la vida en el patio del colegio. Se lanza a la **troya**, un círculo rayado en la tierra con tapitas adentro, y hay que hacerlo bailar y sacar las tapitas del círculo.
+
+**Jugar en línea:** https://al-gg.github.io/Criollo_Play/trompo/
+
+## Cómo se juega
+
+Tienes **5 tiros**. En cada uno:
+
+1. **Apunta y carga la fuerza.** Mientras mantienes apretado, la barra sube y baja; la fuerza dice qué tan lejos cae.
+2. **Suelta para lanzar.** El trompo sale en globo desde la mano.
+3. **¡El tirón!** Vuelve a apretar justo cuando el trompo toca el suelo (un anillo blanco se cierra hasta ese momento). Mientras más a tiempo, más rápido gira y más derecho baila. Con un tirón perfecto se "duerme", casi quieto y derechito. Sin tirón apenas baila, o cae de lado.
+
+Mientras baila, el trompo camina por la troya y **escupe las tapitas que toca**: mientras más rápido gira, más lejos las manda. Si cae justo encima de una tapita es un **quiñe** y la tapita sale volando. Puedes lanzar el siguiente tiro con el trompo bailando: el anterior se recoge.
+
+## Puntaje
+
+| | Puntos |
+|---|---|
+| Cada tapita fuera de la troya al terminar | 50 |
+| Cada segundo bailando (sumando los 5 tiros) | 5 |
+
+Al terminar, escribes tu nombre y entras al ranking.
+
+## Controles
+
+| Acción | PC | Celular |
+|---|---|---|
+| Cargar fuerza y lanzar | Mantener `ESPACIO` o el click, y soltar | Mantener **Lanzar** y soltar |
+| Tirón | Apretar otra vez justo al caer | Tocar **Lanzar** otra vez justo al caer |
+| Apuntar | `A` `D` o flechas, o arrastrar el mouse mientras cargas | botones ◀ ▶, o arrastrar el dedo mientras cargas |
+| Cambiar cámara (juego, siguiendo al trompo o desde arriba) | `C` | 🎥 |
+| Nueva partida | `R` | ↻ |
+| Mejores puntajes | `T` | 🏆 |
+
+## Física
+
+El trompo tiene física de trompo de verdad, simplificada:
+- **El giro se gasta** con el roce del suelo.
+- Con mucho giro se **endereza solo**; con poco, se **ladea** cada vez más hasta que **se cae** y queda rodando en el suelo.
+- El eje **da vueltas** (precesión), más rápido mientras menos gira, y la púa se va corriendo por el suelo según para dónde está ladeado.
+- Cada vez que choca una tapita pierde un poco de giro.
+
+## El lugar
+
+Un patio de tierra de pueblo: pared de adobe encalada con tejas, el almacén de la esquina, pimientos, una banca y flores en tarros. Puede tocar de día o de tarde (`?hora=tarde` lo fija).
+
+## Estructura del código
+
+```
+index.html        HUD, barras, botones y cargador de scripts
+css/estilos.css   estilos
+img/trompo.svg    ícono
+js/
+  lib/three.js    three.js (copia local)
+  escena.js       render, cámaras, luces y el patio con la troya
+  trompo.js       el trompo y las tapitas: lanzamiento, tirón y física del baile
+  personaje.js    el que lanza
+  controles.js    apuntar, cargar, tirón, botones táctiles
+  puntajes.js     partida de 5 tiros y ranking (habla con el backend)
+  main.js         ciclo principal y HUD
+```
+
+## Cómo ejecutarlo
+
+- **Solo el juego:** doble click en `index.html`. Los récords quedan en el navegador.
+- **Con ranking:** inicia el backend de Criollo Play (`../servidor/iniciar.bat`) y abre http://localhost:3000/trompo/.

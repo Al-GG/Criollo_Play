@@ -78,7 +78,7 @@ test('validación: rechaza datos fuera de rango, nombres raros y juegos desconoc
   assert.equal((await enviar(partida({ nombre: '<script>' }))).status, 400);
   assert.equal((await enviar(partida({ nombre: '' }))).status, 400);
   assert.equal((await enviar(partida({ nombre: 'x'.repeat(17) }))).status, 400);
-  assert.equal((await enviar(partida({ juego: 'trompo' }))).status, 404);
+  assert.equal((await enviar(partida({ juego: 'rayuela' }))).status, 404);
   assert.equal((await enviar('esto no es JSON')).status, 400);
 });
 
@@ -91,6 +91,17 @@ test('sapito: puntaje por tejo (2 ranas, 1 molino, 3 puentes, 2 agujeros = 165) 
   assert.equal((await enviar(sapo({ rana: -1 }))).status, 400);
   const r = await (await fetch(BASE + '/api/puntajes?juego=sapito')).json();
   assert.equal(r.puntajes[0].rana, 2);
+});
+
+test('trompo: puntaje por tapitas y segundos (3 tapitas, 40 s = 350) y máximo 8 tapitas', async () => {
+  const trompo = (extra) => ({ juego: 'trompo', nombre: 'Trompo', tapitas: 3, segundos: 40, ...extra });
+  const res = await enviar(trompo());
+  assert.equal(res.status, 201);
+  assert.equal((await res.json()).puntaje, 350);
+  assert.equal((await enviar(trompo({ tapitas: 9 }))).status, 400);
+  assert.equal((await enviar(trompo({ segundos: 12.5 }))).status, 400);
+  const r = await (await fetch(BASE + '/api/puntajes?juego=trompo')).json();
+  assert.equal(r.puntajes[0].segundos, 40);
 });
 
 test('límite: no deja enviar dos veces seguidas desde la misma IP', async () => {

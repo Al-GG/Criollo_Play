@@ -1,0 +1,180 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #a9d6f0; font-family: system-ui, sans-serif; }
+html, body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+canvas { display: block; }
+[hidden] { display: none !important; }
+
+/* ---- HUD ---- */
+#hud {
+  position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); left: 12px; color: #fff;
+  background: rgba(0,0,0,0.35); padding: 10px 14px; border-radius: 10px;
+  font-size: 14px; line-height: 1.6; pointer-events: none;
+}
+#hud b { font-size: 18px; }
+#hud .tiros { letter-spacing: 1px; color: #dfe3ea; }
+#hud .bailando { font-size: 13px; color: #ffe27a; }
+#help {
+  position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+  color: #fff; background: rgba(0,0,0,0.35); padding: 8px 14px; border-radius: 10px;
+  font-size: 13px; pointer-events: none; text-align: center; white-space: nowrap;
+}
+#msg {
+  position: fixed; top: 30%; left: 50%; transform: translate(-50%, -50%);
+  color: #fff; font-size: 34px; font-weight: 700; text-shadow: 0 2px 8px rgba(0,0,0,0.55);
+  pointer-events: none; text-align: center; width: 90%;
+}
+#msg small { display: block; font-size: 16px; font-weight: 400; margin-top: 6px; }
+/* Resultado de cada tiro */
+#toast {
+  position: fixed; top: 22%; left: 50%; transform: translate(-50%, -10px) scale(0.9);
+  color: #fff; font-size: 30px; font-weight: 800; text-shadow: 0 2px 8px rgba(0,0,0,0.55);
+  pointer-events: none; opacity: 0; transition: opacity 0.3s, transform 0.3s; white-space: nowrap;
+}
+#toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+
+/* ---- Barra de fuerza ---- */
+#power {
+  position: fixed; right: 24px; top: 50%; transform: translateY(-50%); width: 26px; height: 220px;
+  border-radius: 13px; border: 2px solid rgba(255,255,255,0.8); background: rgba(0,0,0,0.3); overflow: hidden;
+  pointer-events: none; opacity: 0.65; transition: opacity 0.2s;
+}
+#power.on { opacity: 1; }
+#power i {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 0;
+  background: linear-gradient(0deg, #6be36b, #ffd23f 55%, #e0262b);
+  background-size: 100% 220px; background-position: bottom;
+}
+#power span {
+  position: absolute; left: 50%; bottom: -24px; transform: translateX(-50%); color: #fff; font-size: 12px; font-weight: 700;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.6);
+}
+#power { overflow: visible; }
+#power i { border-radius: 11px; }
+
+/* ---- Marca Criollo Play ---- */
+#brand {
+  position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: 188px; z-index: 4;
+  display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 14px 0 8px; box-sizing: border-box;
+  background: rgba(0,0,0,0.35); border-radius: 24px; color: #fff; text-decoration: none;
+  font: 700 18px system-ui, sans-serif; letter-spacing: 0.3px; text-shadow: 0 1px 4px rgba(0,0,0,0.4);
+}
+#brand img { width: 34px; height: 34px; }
+#brand b, .brandBig b { color: #ffd23f; }
+
+/* ---- Botones de arriba ---- */
+button.top {
+  position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); z-index: 5;
+  width: 48px; height: 48px; border-radius: 50%; font-size: 22px; padding: 0;
+  border: 2px solid rgba(255,255,255,0.7); background: rgba(0,0,0,0.3); color: #fff; cursor: pointer;
+}
+#btnReset { right: 12px; }
+#btnCam { right: 68px; }
+#btnRank { right: 124px; }
+#rankDot {
+  position: absolute; top: 0; right: 0; width: 12px; height: 12px; border-radius: 50%;
+  background: #e0262b; border: 2px solid #fff; box-shadow: 0 0 4px rgba(0,0,0,0.4); transition: background 0.3s;
+}
+#rankDot.up { background: #2ecc40; }
+
+/* ---- Controles táctiles ---- */
+#touch { display: none; }
+body.touch #touch { display: block; }
+body.touch #help { display: none; }
+.tgroup { position: fixed; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 14px; align-items: flex-end; }
+.tgroup.left  { left:  calc(18px + env(safe-area-inset-left, 0px)); }
+.tgroup.right { right: calc(18px + env(safe-area-inset-right, 0px)); }
+#touch button {
+  width: 76px; height: 76px; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.7); background: rgba(0,0,0,0.3);
+  color: #fff; font: 700 15px system-ui, sans-serif; line-height: 1.1;
+  touch-action: none; -webkit-tap-highlight-color: transparent; padding: 0;
+}
+#touch button.arrow { font-size: 30px; }
+#touch button.big { width: 108px; height: 108px; font-size: 20px; background: rgba(217,65,43,0.55); }
+#touch button.on { background: rgba(255,255,255,0.45); transform: scale(0.94); }
+body.touch #hud { font-size: 12px; padding: 8px 10px; }
+body.touch #hud b { font-size: 15px; }
+body.touch #power { right: 22px; top: auto; bottom: calc(150px + env(safe-area-inset-bottom, 0px)); transform: none; height: 170px; }
+body.touch #brand { top: calc(68px + env(safe-area-inset-top, 0px)); right: 12px; height: 36px; font-size: 14px; padding: 0 12px 0 6px; }
+body.touch #brand img { width: 26px; height: 26px; }
+body.touch #msg { font-size: 26px; }
+/* Celular vertical: botones de arriba en columna a la derecha y la marca al lado */
+@media (orientation: portrait) {
+  body.touch #btnReset { top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px; }
+  body.touch #btnCam   { top: calc(68px + env(safe-area-inset-top, 0px)); right: 12px; }
+  body.touch #btnRank  { top: calc(124px + env(safe-area-inset-top, 0px)); right: 12px; }
+  body.touch #brand { top: calc(18px + env(safe-area-inset-top, 0px)); right: 68px; }
+  body.touch #hud { max-width: calc(100vw - 222px); box-sizing: border-box; }
+  body.touch #power { bottom: calc(160px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* ---- Fin de partida y ranking ---- */
+#fin {
+  position: fixed; inset: 0; z-index: 22; display: flex; align-items: center; justify-content: center;
+  background: rgba(10, 30, 50, 0.55); padding: 16px; overflow-y: auto;
+}
+#fin .box {
+  background: rgba(255,255,255,0.97); color: #222; border-radius: 16px; padding: 18px 20px; width: 380px; max-width: 100%;
+  text-align: center; box-shadow: 0 6px 20px rgba(0,0,0,0.3); font: 14px system-ui, sans-serif; margin: auto;
+}
+#fin h2 { margin: 0 0 8px; font-size: 22px; }
+#fin h3 { margin: 12px 0 6px; font-size: 16px; text-align: left; }
+#fin h3 small { font-weight: 400; color: #777; }
+#fin .points { font-size: 20px; font-weight: 700; color: #555; }
+#fin .points span { font-size: 44px; color: #2e8b2e; }
+#fin .detail { font-size: 13px; color: #555; line-height: 1.6; margin: 4px 0 10px; }
+#fin form { display: flex; gap: 6px; }
+#fin input { flex: 1; min-width: 0; font: 600 16px system-ui, sans-serif; padding: 9px 10px; border: 2px solid #ccc; border-radius: 10px; }
+#fin button { font: 600 15px system-ui, sans-serif; border-radius: 10px; border: 0; padding: 10px 14px; cursor: pointer; }
+#fin form button { background: #1e5bd8; color: #fff; }
+#fin button:disabled { opacity: 0.6; }
+#fin .wide { width: 100%; background: #2e8b2e; color: #fff; font-size: 17px; margin-top: 12px; }
+#fin .link { background: none; color: #555; margin-top: 8px; text-decoration: underline; }
+#fin p { min-height: 1.3em; margin: 8px 0 0; color: #1e5bd8; font-weight: 600; }
+#finList { list-style: none; margin: 0; padding: 0; text-align: left; }
+#finList li { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px; }
+#finList li:nth-child(odd) { background: #f1f3f6; }
+#finList li.me { background: #ffe99a; }
+#finList li.empty { justify-content: center; color: #888; background: none; }
+#finList .pos { width: 28px; text-align: center; }
+#finList .nom { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#finList .det { color: #888; font-size: 12px; white-space: nowrap; }
+#finList b { width: 48px; text-align: right; }
+
+/* ---- Barra de puntería (izquierda / derecha) ---- */
+#aimBar {
+  position: fixed; left: 50%; bottom: 74px; transform: translateX(-50%); width: 300px; max-width: 70vw; height: 22px;
+  border-radius: 11px; border: 2px solid rgba(255,255,255,0.8); background: rgba(0,0,0,0.3);
+  pointer-events: none; opacity: 0.65; transition: opacity 0.2s;
+}
+#aimBar.on { opacity: 1; }
+#aimBar::before {   /* raya del centro: derecho al centro de la troya */
+  content: ''; position: absolute; left: 50%; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; background: #fff; opacity: 0.8;
+}
+#aimFill { position: absolute; top: 0; bottom: 0; left: 50%; width: 0; border-radius: 9px; background-size: var(--mitad, 150px) 100%; background-repeat: no-repeat; }
+#aimFill.izq { background-image: linear-gradient(270deg, #6be36b, #ffd23f 55%, #e0262b); background-position: right; }
+#aimFill.der { background-image: linear-gradient(90deg, #6be36b, #ffd23f 55%, #e0262b); background-position: left; }
+#aimMark {
+  position: absolute; top: -6px; bottom: -6px; left: 50%; width: 6px; margin-left: -3px;
+  background: #fff; border-radius: 3px; box-shadow: 0 0 4px rgba(0,0,0,0.6);
+}
+#aimBar span {
+  position: absolute; left: 50%; top: -22px; transform: translateX(-50%); color: #fff; font-size: 12px; font-weight: 700;
+  white-space: nowrap; text-shadow: 0 1px 3px rgba(0,0,0,0.6);
+}
+/* En celular va sobre los botones, centrada */
+body.touch #aimBar { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); width: 240px; max-width: 58vw; }
+@media (orientation: portrait) { body.touch #aimBar { bottom: calc(140px + env(safe-area-inset-bottom, 0px)); max-width: 62vw; left: calc(50% - 30px); } }
+
+
+/* ---- Resultado de cada tiro (el tirón, el quiñe) ---- */
+#toast.perfecto { color: #ffd23f; font-size: 40px; }
+#toast.bueno { color: #9fe07a; }
+#toast.malo { color: #f0d6c8; font-size: 24px; font-weight: 600; }
+#toast.quine { color: #ff7a59; font-size: 44px; }
+#toast.cam { font-size: 20px; font-weight: 600; }
+/* Aviso del tirón: aparece mientras el trompo va en el aire */
+#tironHint {
+  position: fixed; left: 50%; top: 62%; transform: translate(-50%, 0) scale(0.8); color: #fff; font-size: 26px; font-weight: 800;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.55); pointer-events: none; opacity: 0; transition: opacity 0.15s, transform 0.15s;
+}
+#tironHint.on { opacity: 0.9; transform: translate(-50%, 0) scale(1); }
