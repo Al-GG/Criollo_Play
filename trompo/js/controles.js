@@ -140,7 +140,7 @@ const aimGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.Flo
 const aimLine = new THREE.Line(aimGeo, new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.1, gapSize: 0.07, transparent: true, opacity: 0.7 }));
 scene.add(aimLine);
 function updateAimLine() {
-  const yaw = YAW0 + ctl.aim, a = aimGeo.attributes.position.array, len = 3.2;
+  const yaw = YAW0 + ctl.aim, a = aimGeo.attributes.position.array, len = 3.9;
   a[0] = HAND.x; a[1] = 0.01; a[2] = HAND.z;
   a[3] = HAND.x + Math.sin(yaw) * len; a[4] = 0.01; a[5] = HAND.z - Math.cos(yaw) * len;
   aimGeo.attributes.position.needsUpdate = true;

@@ -17,7 +17,7 @@ const N_TAPITAS = 8;
 const HAND = new V3(0.22, 1.55, RAYA_Z - 0.05);   // de dónde sale el trompo (mano derecha, arriba)
 
 // Lanzamiento
-const DIST_MIN = 0.6, DIST_MAX = 3.0;   // distancia (horizontal) con fuerza 0 y 1; el centro de la troya queda al 50%
+const DIST_MIN = 1.26, DIST_MAX = 3.66;  // distancia (horizontal) con fuerza 0 y 1: la troya queda entre el 25% y el 75% de la barra (la cercana no exige soltar al tiro)
 const AIM_MAX = 18 * DEG;
 const ERR_DIST = 0.03, ERR_AIM = 0.7 * DEG;   // pulso: nunca cae exactamente donde se apuntó
 // Tirón: ventana de tiempo alrededor del momento en que toca el suelo (s)

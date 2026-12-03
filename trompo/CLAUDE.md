@@ -11,13 +11,13 @@ Es un juego 3D con three.js (copia local en `js/lib/three.js`, sin build ni npm)
 - No declarar globales con nombres reservados del navegador (`top`, `name`, `status`, etc.) ni repetir nombres entre archivos.
 
 ## Reglas de juego
-- La **troya**: círculo rayado en la tierra de radio `CIRCLE_R` (0,6 m), centrado en el origen. Se lanza desde la raya `RAYA_Z` (1,75 m). Adentro hay `N_TAPITAS` = 8 tapitas de bebida (`placeTapitas`, al azar sin juntarse).
+- La **troya**: círculo rayado en la tierra de radio `CIRCLE_R` (0,6 m), centrado en el origen. Se lanza desde la raya `RAYA_Z`, a 2,5 m del centro (no hay medida oficial: tradicionalmente se lanza desde cerca, a un par de pasos). Adentro hay `N_TAPITAS` = 8 tapitas de bebida (`placeTapitas`, al azar sin juntarse).
 - Partida de **10 tiros** (`TIROS_POR_PARTIDA`). Puntaje = tapitas fuera de la troya × 50 + segundos bailando × 5 (`PUNTOS`, `roundPoints`; **debe ser igual** a `JUEGOS.trompo.puntaje` en `../servidor/servidor.js`). Las tapitas se cuentan según dónde están al final (`tapaAfuera`); los segundos son la suma de lo que bailó cada trompo, en enteros (`round.segundos`, tope 400).
 - Termina cuando se lanzaron los 10, el último trompo se cayó y las tapitas quedaron quietas (`END_SETTLE`).
 - Se puede cargar el siguiente tiro con el trompo bailando: al lanzar, el anterior se recoge (deja de sumar segundos). Hay uno solo en juego (`tr`).
 
 ## El lanzamiento y el tirón (`js/trompo.js`)
-- Fuerza = distancia (`DIST_MIN`..`DIST_MAX`, el centro de la troya queda cerca del 50%), puntería hasta ±`AIM_MAX`. Pulso: `ERR_DIST`, `ERR_AIM`. Vuela en parábola desde `HAND` en `tr.T` segundos, de punta hacia adelante, y se endereza al bajar.
+- Fuerza = distancia (`DIST_MIN`..`DIST_MAX`: la troya queda entre el 25% y el 75% de la barra, el centro al 50%; así las tapitas cercanas no exigen soltar apenas se aprieta), puntería hasta ±`AIM_MAX`. Pulso: `ERR_DIST`, `ERR_AIM`. Vuela en parábola desde `HAND` en `tr.T` segundos, de punta hacia adelante, y se endereza al bajar.
 - **El tirón**: hay que volver a apretar justo cuando toca el suelo (un anillo en el suelo se cierra hasta ese momento y aparece "¡Tirón!"). `calidadTiron`: ±`TIRON_PERFECTO` = perfecto (q=1), hasta `TIRON_BUENO` = bueno, si no "muy pronto"/"tarde" (q≈0,3) o "sin tirón" (q=0,12). Hasta `TIRON_VENTANA` después de caer, apretar cuenta como intento de tirón (así un toque tarde no lanza otro trompo). La calidad da el giro inicial `w` = 30 + 90·q rad/s y la inclinación `theta`. Con mal tirón, a veces cae de lado y no baila.
 - **Quiñe**: si cae encima de una tapita, la púa la manda lejos (salta y rueda).
 - Un toque corto no lanza: hay que cargar al menos 0,08 de fuerza.
