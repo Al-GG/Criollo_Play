@@ -4,8 +4,10 @@
 //
 // El partido: 10 rondas. En cada una tiran los dos, cada uno su trompo. El rival se para en cualquier parte
 // alrededor de la troya, a la misma distancia que tú, y puede ser diestro (su trompo gira igual que el tuyo) o
-// zurdo (gira al revés). En cada ronda se sortea el orden: tira primero él, primero tú, o los dos juntos
-// ("3, 2, 1, ¡ya!"). La ronda termina cuando los dos trompos se cayeron y las tapitas quedaron quietas.
+// zurdo (gira al revés). Tú tiras cuando quieras; él decide en cada ronda (al azar, sin avisar) si lanza antes
+// que tú, después (espera que caiga el tuyo para apuntarle) o al mismo tiempo (carga cuando tú cargas y suelta
+// cuando tú sueltas). Cuando tu trompo se cae, al suyo le quedan 1 a 3 s y se cae (no hay que esperarlo).
+// La ronda termina cuando los dos trompos se cayeron y las tapitas quedaron quietas.
 // Puntos (PTS_PARTIDO): tapita que sacas de la troya, segundos bailando, pegarle desde arriba (quiño),
 // tumbarlo (se cae por tu golpe y el tuyo sigue bailando) y sacarlo de la troya de un golpe.
 
@@ -17,13 +19,12 @@ const RIVAL = {
   errDist: 0.05, errAim: 1.4 * DEG,   // su pulso (además del mismo error que tiene el jugador)
   quino: 0.7,                          // si tu trompo está bailando, cuántas veces intenta pegarle
 };
-const ORDEN_TXT = { primero: `Tira primero ${RIVAL.name}`, despues: 'Tiras tú primero', juntos: '¡Tiran juntos! A la cuenta de tres' };
 
 const match = {
   mode: 'practica',   // 'practica' o 'rival'
   fase: 'idle',       // 'aviso' (mensaje de la ronda) | 'tiros' | 'entre' | 'fin'
   ronda: 0, orden: null, t: 0, settle: 0,
-  jugadorTiro: false, rivalTiro: false, ya: false, rivalEn: null,
+  jugadorTiro: false, rivalTiro: false, rivalEn: null, rivalMuere: null,
   zurdo: false, pts: null,
 };
 let modoOpen = false;
@@ -119,19 +120,15 @@ function startMatch() {
   empezarRonda(`${RIVAL.name} es ${match.zurdo ? 'zurdo: su trompo gira al revés que el tuyo' : 'diestro: su trompo gira para el mismo lado que el tuyo'}`);
 }
 function empezarRonda(extra = '') {
-  match.orden = ['primero', 'despues', 'juntos'][Math.floor(Math.random() * 3)];
+  // Cómo va a tirar él en esta ronda (no se avisa): antes que tú, después o al mismo tiempo
+  match.orden = ['antes', 'despues', 'juntos'][Math.floor(Math.random() * 3)];
   match.fase = 'aviso'; match.t = 0; match.settle = 0;
-  match.jugadorTiro = false; match.rivalTiro = false; match.ya = false; match.rivalEn = null;
+  match.jugadorTiro = false; match.rivalTiro = false; match.rivalEn = null; match.rivalMuere = null;
   ubicarRival();   // en cada ronda se para en otro lado
-  showMsg(`Ronda ${match.ronda + 1} de ${RONDAS}<small>${ORDEN_TXT[match.orden]}${extra ? '<br>' + extra : ''}</small>`);
+  showMsg(`Ronda ${match.ronda + 1} de ${RONDAS}${extra ? '<small>' + extra + '</small>' : ''}`);
 }
-// ¿Puedes tirar ahora? Una vez por ronda, y según el orden: después de que caiga el suyo, o desde el "¡ya!"
-function puedeTirarJugador() {
-  if (match.fase !== 'tiros' || match.jugadorTiro) return false;
-  if (match.orden === 'primero') return match.rivalTiro && trR.estado !== 'vuelo';
-  if (match.orden === 'juntos') return match.ya;
-  return true;
-}
+// ¿Puedes tirar ahora? Una vez por ronda, cuando quieras
+const puedeTirarJugador = () => match.fase === 'tiros' && !match.jugadorTiro;
 function partidoJugadorLanzo() { match.jugadorTiro = true; }
 // ¿Se ve el trompo en la mano del jugador? (js/personaje.js)
 function jugadorTieneTrompo() {
@@ -147,28 +144,35 @@ function updatePartido(dt) {
   if (modoOpen || rankOpen) return;   // pausa (la física sigue, pero no avanza la ronda)
   match.t += dt;
   if (match.fase === 'aviso') {
-    if (match.t > 2.2) {
+    if (match.t > (match.ronda === 0 ? 2.6 : 1.4)) {
       match.fase = 'tiros'; match.t = 0; showMsg('');
-      if (match.orden === 'primero') match.rivalEn = 0.9;
+      if (match.orden === 'antes') match.rivalEn = 0.9 + Math.random() * 1.6;
     }
     return;
   }
   if (match.fase === 'tiros') {
-    // Juntos: cuenta 3, 2, 1, ¡ya! El rival tira un poco después del ya (lo que tarda en cargar)
-    if (match.orden === 'juntos' && !match.ya) {
-      const n = 3 - Math.floor(match.t / 0.65);
-      if (n > 0) showMsg(`${n}`);
-      else { match.ya = true; showMsg('¡Ya!'); match.rivalEn = match.t + 0.5 + Math.random() * 0.6; setTimeout(() => { if (match.ya && match.fase === 'tiros') showMsg(''); }, 700); }
+    if (!match.rivalTiro) {
+      // Antes: si tú te adelantas (todavía no empezaba a cargar), cambia de plan y espera que caiga el tuyo
+      if (match.orden === 'antes' && match.jugadorTiro && match.rivalEn - match.t > 0.8) { match.orden = 'despues'; match.rivalEn = null; }
+      // Después: tira un rato después de que cae el tuyo, para apuntarle
+      if (match.orden === 'despues' && match.jugadorTiro && match.rivalEn === null && tr.estado !== 'vuelo') match.rivalEn = match.t + 0.6 + Math.random() * 1.2;
+      if (match.orden === 'juntos') {
+        // Al mismo tiempo: levanta el brazo cuando tú cargas y suelta cuando tú sueltas (si demoras mucho, tira igual)
+        if (match.jugadorTiro && match.rivalEn === null) match.rivalEn = match.t + Math.random() * 0.15;
+        if (!match.jugadorTiro && match.rivalEn === null && match.t > 7) match.rivalEn = match.t + 0.8;
+        if (match.rivalEn === null) rivalCarga = ctl.charging ? ctl.power * 0.8 : null;
+      }
+      // Carga (levanta el brazo) y lanza
+      if (match.rivalEn !== null) {
+        const falta = match.rivalEn - match.t;
+        if (falta < 0.8 && !(match.orden === 'juntos' && match.jugadorTiro)) rivalCarga = clamp(1 - falta / 0.8, 0, 1) * 0.7;
+        if (falta <= 0) rivalLanza();
+      }
     }
-    // Primero tú: el rival tira un rato después de que cae el tuyo, para apuntarle
-    if (match.orden === 'despues' && match.jugadorTiro && match.rivalEn === null && tr.estado !== 'vuelo') match.rivalEn = match.t + 0.8 + Math.random() * 1.2;
-    // Primero él: avisa cuando ya puedes tirar
-    if (match.orden === 'primero' && match.rivalTiro && !match.jugadorTiro && trR.estado !== 'vuelo' && !match.avisoTu) { match.avisoTu = true; showToast('¡Ahora tú!', 'bueno'); }
-    // El rival carga (levanta el brazo) y lanza
-    if (!match.rivalTiro && match.rivalEn !== null) {
-      const falta = match.rivalEn - match.t;
-      rivalCarga = falta < 0.8 ? clamp(1 - falta / 0.8, 0, 1) * 0.7 : null;
-      if (falta <= 0) rivalLanza();
+    // Cuando tu trompo se cae, al suyo le quedan 1 a 3 s: pierde el giro, tambalea y se cae
+    if (match.jugadorTiro && match.rivalTiro && (tr.estado === 'cae' || tr.estado === 'tendido') && trR.estado === 'baila') {
+      if (match.rivalMuere === null) match.rivalMuere = match.t + 1 + Math.random() * 2;
+      if (match.t >= match.rivalMuere) trR.w = Math.min(trR.w, 12);
     }
     // Fin de la ronda: tiraron los dos y todo quedó quieto
     if (match.jugadorTiro && match.rivalTiro && !algunTrompoActivo() && !tapasMoviendo()) {
@@ -187,7 +191,7 @@ function terminarRonda() {
   match.pts.rival.segundos += trR.baile;
   tr.baile = trR.baile = 0;
   retirar(tr); retirar(trR);   // se recogen los trompos
-  match.fase = 'entre'; match.t = 0; match.avisoTu = false;
+  match.fase = 'entre'; match.t = 0;
 }
 
 // ---------- Puntos: lo que avisa la física (js/trompo.js) ----------
