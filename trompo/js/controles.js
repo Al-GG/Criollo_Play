@@ -75,7 +75,7 @@ document.getElementById('btnReset').addEventListener('click', () => { if (!modoO
 document.getElementById('btnCam').addEventListener('click', toggleCam);
 document.getElementById('btnScene').addEventListener('click', nextEscenario);
 // C o 🎥: rota entre las cámaras
-const CAM_ORDEN = [['jugador', 'Juego'], ['cerca', 'Siguiendo al trompo'], ['arriba', 'Desde arriba']];
+const CAM_ORDEN = [['jugador', 'Juego'], ['cerca', 'Siguiendo al trompo'], ['arriba', 'Desde arriba'], ['vista', 'Panorámica']];   // panorámica: la misma de cuando carga el lugar
 function toggleCam() {
   const i = (CAM_ORDEN.findIndex(c => c[0] === camMode) + 1) % CAM_ORDEN.length;
   camMode = CAM_ORDEN[i][0];

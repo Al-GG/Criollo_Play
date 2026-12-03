@@ -45,7 +45,7 @@ Al terminar, escribes tu nombre y entras al ranking.
 | Cargar fuerza y lanzar | Mantener `ESPACIO` o el click, y soltar | Mantener **Lanzar** y soltar |
 | Tirón | Apretar otra vez justo al caer | Tocar **Lanzar** otra vez justo al caer |
 | Apuntar | `A` `D` o flechas, o arrastrar el mouse mientras cargas | botones ◀ ▶, o arrastrar el dedo mientras cargas |
-| Cambiar cámara (juego, siguiendo al trompo o desde arriba) | `C` | 🎥 |
+| Cambiar cámara (juego, siguiendo al trompo, desde arriba o panorámica) | `C` | 🎥 |
 | Nueva partida / cambiar modo | `R` | ↻ |
 | Cambiar escenario | `E` | 🗺 |
 | Mejores puntajes | `T` | 🏆 |
