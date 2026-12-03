@@ -44,7 +44,7 @@ Es un juego 3D con three.js (copia local en `js/lib/three.js`, sin build ni npm)
 
 ## Personaje y cámaras
 - `js/personaje.js`: el muñeco articulado de Volantines y el Sapito, con un trompo en la mano (`enMano`). Al cargar sube el brazo por detrás de la cabeza; al soltar lo baja de golpe (`personajeLanzo`). Un instante se ve el cordel saliendo de la mano (`handWorld`). En la cámara de juego (detrás del hombro) se ve medio transparente (`PERSONAJE_ALFA`, cambia de a poco en `updateTransparencia`); el trompo de la mano no, porque usa el material de todos los trompos.
-- Cámaras (`CAMS`, C o 🎥 rota con `CAM_ORDEN`): juego (detrás y a la izquierda del que lanza, para que no tape la troya), siguiendo al trompo (`cerca`, se mueve en `updateCercaCam`) y desde arriba. Antes del primer tiro y al terminar se usa la panorámica (`vista`).
+- Cámaras (`CAMS`, C o 🎥 rota con `CAM_ORDEN`): juego (detrás y a la izquierda del que lanza, para que no tape la troya; si tu trompo queda lejos de la troya se aleja y sube hasta ALEJAR_MAX m para que se vea, se queda así mientras algún trompo gire y después vuelve despacio: `updateCamJuego` en js/main.js), siguiendo al trompo (`cerca`, se mueve en `updateCercaCam`) y desde arriba. Antes del primer tiro y al terminar se usa la panorámica (`vista`).
 - Escena (`js/escena.js`): patio de tierra de pueblo con pared de adobe encalada, tejas, el almacén, pimientos, una banca, tarros con flores y pasto en las orillas. Hora al azar (`HORAS`: día o tarde; `?hora=tarde` la fuerza).
 
 ## Controles

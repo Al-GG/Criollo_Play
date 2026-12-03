@@ -48,6 +48,26 @@ function updateCercaCam() {
   CAMS.cerca.pos.set(p.x + CERCA_OFF.x, CERCA_OFF.y, p.z + CERCA_OFF.z);
 }
 
+// La cámara de juego se aleja si tu trompo se fue lejos de la troya, para que se vea (sin pasarse: hasta ALEJAR_MAX m
+// hacia atrás). Se queda así mientras alguno de los trompos siga girando y después vuelve despacio a su lugar.
+const JUEGO_BASE = { pos: CAMS.jugador.pos.clone(), look: CAMS.jugador.look.clone() };
+// Retrocede y sube (más alto: el personaje queda abajo, fuera del cuadro, y se ve más suelo)
+const ATRAS = JUEGO_BASE.pos.clone().sub(JUEGO_BASE.look).normalize().add(new V3(0, 0.9, 0)).normalize();
+const ALEJAR_MAX = 2.2, ALEJAR_DESDE = CIRCLE_R + 0.2, ALEJAR_HASTA = CIRCLE_R + 1.8;
+let alejar = 0;   // 0 = lugar normal, 1 = lo más lejos
+const focoTmp = new V3();
+function updateCamJuego(dt) {
+  let quiere = 0;
+  if (tr.mesh && tr.estado !== 'vuelo' && algunTrompoActivo()) {
+    quiere = clamp((Math.hypot(tr.pos.x, tr.pos.z) - ALEJAR_DESDE) / (ALEJAR_HASTA - ALEJAR_DESDE), 0, 1);
+    quiere = Math.max(quiere, alejar * 0.999);   // mientras siguen girando no se vuelve a acercar
+  }
+  alejar += (quiere - alejar) * (1 - Math.exp(-dt * (quiere > alejar ? 2 : 0.7)));   // se aleja rápido, vuelve despacio
+  CAMS.jugador.pos.copy(JUEGO_BASE.pos).addScaledVector(ATRAS, alejar * ALEJAR_MAX);
+  focoTmp.set(tr.pos.x, 0, tr.pos.z);
+  CAMS.jugador.look.copy(JUEGO_BASE.look).lerp(tr.mesh ? focoTmp : JUEGO_BASE.look, 0.22 * alejar);   // gira un poco hacia el trompo
+}
+
 const clock = new THREE.Clock();
 function loop() {
   const dt = Math.min(clock.getDelta(), 0.05);
@@ -61,6 +81,7 @@ function loop() {
   updateAimLine();
   updateAmbience(time);
   updateCercaCam();
+  updateCamJuego(dt);
   updateCamera(dt);
   updateHud();
   renderer.render(scene, camera);
