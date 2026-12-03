@@ -40,17 +40,59 @@ function updateHud() {
   el('tironHint').classList.toggle('on', tr.estado === 'vuelo' && tr.tiron === null);
 }
 
-// La cámara "cerca" sigue al trompo (o mira la troya si no hay ninguno)
+// La cámara "cerca" sigue a tu trompo (o al del rival si el tuyo no está, o mira la troya si no hay ninguno).
+// Tocando el cuadro chico se intercambian: la grande sigue al del rival y el cuadro al tuyo (pipCambio).
 const CERCA_OFF = new V3(0.32, 0.32, 0.72);
+const enCancha = T => T.estado === 'vuelo' || T.estado === 'baila' || T.estado === 'cae';
+let pipCambio = false;
 function updateCercaCam() {
-  const p = tr.mesh ? tr.pos : trR.mesh ? trR.pos : new V3(0, 0, 0.3);
+  const principal = pipCambio && trR.mesh ? trR : tr.mesh ? tr : trR.mesh ? trR : null;
+  const p = principal ? principal.pos : new V3(0, 0, 0.3);
   CAMS.cerca.look.set(p.x, 0.05, p.z);
   CAMS.cerca.pos.set(p.x + CERCA_OFF.x, CERCA_OFF.y, p.z + CERCA_OFF.z);
 }
 
-// La cámara de juego se aleja si tu trompo se fue lejos de la troya, para que se vea (sin pasarse: hasta ALEJAR_MAX m
-// hacia atrás). Se queda así mientras alguno de los trompos siga girando y después vuelve despacio a su lugar.
+// ---------- Cuadro chico: la misma cámara pegada al trompo, pero del otro ----------
+// Se ve en la cámara "siguiendo al trompo" mientras los dos trompos están en la cancha y el del cuadro sigue en juego
+// (volando, bailando o cayéndose). Se dibuja encima con scissor: una segunda pasada solo en ese rectángulo.
+// El rectángulo lo da #pip (CSS: tamaño y lugar distintos en PC, celular vertical y horizontal).
+const pipEl = document.getElementById('pip');
+const pipCam = new THREE.PerspectiveCamera(26, 1, 0.02, 60);   // ángulo vertical: el trompo se ve tan cerca como en la cámara grande
+const pipPos = new V3(), pipLook = new V3();
+let pipListo = false;
+pipEl.addEventListener('click', () => { pipCambio = !pipCambio; pipListo = false; });
+function pipObjetivo() {
+  if (match.mode !== 'rival' || camWanted() !== 'cerca' || !tr.mesh || !trR.mesh) return null;
+  const otro = pipCambio ? tr : trR;
+  return enCancha(otro) ? otro : null;
+}
+function renderPip(dt) {
+  const T = pipObjetivo();
+  pipEl.hidden = !T;
+  if (!T) { pipListo = false; return; }
+  pipEl.querySelector('span').textContent = T === tr ? 'Tú' : RIVAL.name;
+  const r = pipEl.getBoundingClientRect();
+  if (r.width < 10) return;
+  const qx = T.pos.x + CERCA_OFF.x, qz = T.pos.z + CERCA_OFF.z, k = pipListo ? 1 - Math.exp(-dt * 5) : 1;
+  pipPos.lerp(tmpPip.set(qx, CERCA_OFF.y + (T.estado === 'vuelo' ? T.pos.y * 0.6 : 0), qz), k);
+  pipLook.lerp(tmpPip.set(T.pos.x, 0.05 + (T.estado === 'vuelo' ? T.pos.y : 0), T.pos.z), k);
+  pipListo = true;
+  pipCam.aspect = r.width / r.height; pipCam.updateProjectionMatrix();
+  pipCam.position.copy(pipPos); pipCam.lookAt(pipLook);
+  const y = innerHeight - r.bottom;   // el viewport se cuenta desde abajo
+  renderer.setScissorTest(true);
+  renderer.setScissor(r.left, y, r.width, r.height);
+  renderer.setViewport(r.left, y, r.width, r.height);
+  renderer.render(scene, pipCam);
+  renderer.setScissorTest(false);
+  renderer.setViewport(0, 0, innerWidth, innerHeight);
+}
+const tmpPip = new V3();
+
+// Las cámaras de juego y de arriba se alejan si tu trompo se fue lejos de la troya, para que se vea (sin pasarse:
+// hasta ALEJAR_MAX m). Se quedan así mientras alguno de los trompos siga girando y después vuelven despacio a su lugar.
 const JUEGO_BASE = { pos: CAMS.jugador.pos.clone(), look: CAMS.jugador.look.clone() };
+const ARRIBA_BASE = { pos: CAMS.arriba.pos.clone(), look: CAMS.arriba.look.clone() };
 // Retrocede y sube (más alto: el personaje queda abajo, fuera del cuadro, y se ve más suelo)
 const ATRAS = JUEGO_BASE.pos.clone().sub(JUEGO_BASE.look).normalize().add(new V3(0, 0.9, 0)).normalize();
 const ALEJAR_MAX = 2.2, ALEJAR_DESDE = CIRCLE_R + 0.2, ALEJAR_HASTA = CIRCLE_R + 1.8;
@@ -64,8 +106,12 @@ function updateCamJuego(dt) {
   }
   alejar += (quiere - alejar) * (1 - Math.exp(-dt * (quiere > alejar ? 2 : 0.7)));   // se aleja rápido, vuelve despacio
   CAMS.jugador.pos.copy(JUEGO_BASE.pos).addScaledVector(ATRAS, alejar * ALEJAR_MAX);
-  focoTmp.set(tr.pos.x, 0, tr.pos.z);
-  CAMS.jugador.look.copy(JUEGO_BASE.look).lerp(tr.mesh ? focoTmp : JUEGO_BASE.look, 0.22 * alejar);   // gira un poco hacia el trompo
+  if (tr.mesh) focoTmp.set(tr.pos.x, 0, tr.pos.z);   // si ya se recogió, sigue mirando donde estaba mientras vuelve
+  CAMS.jugador.look.copy(JUEGO_BASE.look).lerp(focoTmp, 0.22 * alejar);   // gira un poco hacia el trompo
+  // Desde arriba: sube y se corre hacia el trompo (sigue mirando hacia abajo)
+  const ox = (focoTmp.x - ARRIBA_BASE.look.x) * 0.7 * alejar, oz = (focoTmp.z - ARRIBA_BASE.look.z) * 0.7 * alejar;
+  CAMS.arriba.pos.set(ARRIBA_BASE.pos.x + ox, ARRIBA_BASE.pos.y + alejar * 3, ARRIBA_BASE.pos.z + oz + alejar * 0.3);
+  CAMS.arriba.look.set(ARRIBA_BASE.look.x + ox, ARRIBA_BASE.look.y, ARRIBA_BASE.look.z + oz);
 }
 
 const clock = new THREE.Clock();
@@ -85,6 +131,7 @@ function loop() {
   updateCamera(dt);
   updateHud();
   renderer.render(scene, camera);
+  renderPip(dt);   // el cuadro chico con el trompo del otro (si corresponde)
   requestAnimationFrame(loop);
 }
 
