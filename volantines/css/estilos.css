@@ -200,3 +200,18 @@ body.touch #btnRank { right: 236px; }
   body.touch #brand { top: calc(18px + env(safe-area-inset-top, 0px)); right: 68px; }
   body.touch #hud { max-width: calc(100vw - 222px); box-sizing: border-box; }
 }
+
+/* ---- Mando del mouse (click y arrastrar) ---- */
+#mando {
+  position: fixed; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; z-index: 6; pointer-events: none;
+  border: 2px solid rgba(255,255,255,0.75); background: rgba(0,0,0,0.18); box-shadow: 0 0 10px rgba(0,0,0,0.25);
+}
+#mando i {
+  position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%;
+  background: rgba(255,255,255,0.85); box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+}
+#mando span { position: absolute; color: #fff; font: 700 11px system-ui, sans-serif; text-shadow: 0 1px 3px rgba(0,0,0,0.7); }
+#mando .u { top: -18px; left: 50%; transform: translateX(-50%); }
+#mando .d { bottom: -18px; left: 50%; transform: translateX(-50%); }
+#mando .l { left: -16px; top: 50%; transform: translateY(-50%); }
+#mando .r { right: -16px; top: 50%; transform: translateY(-50%); }

@@ -50,10 +50,12 @@
   <small>Puedes cambiarlo después con la tecla V (o el botón 🪁)</small>
 </div>
 <div id="help">
-  <b>ESPACIO / click</b> tirar &nbsp;·&nbsp; <b>A D / ← →</b> dirigir &nbsp;·&nbsp; <b>S / ↓</b> dar hilo &nbsp;·&nbsp; <b>R</b> reiniciar &nbsp;·&nbsp; <b>E</b> cambiar escenario &nbsp;·&nbsp; <b>V</b> cambiar volantín &nbsp;·&nbsp; <b>M</b> jugar con amigos &nbsp;·&nbsp; <b>T</b> puntajes
+  <b>ESPACIO / click</b> tirar &nbsp;·&nbsp; <b>click y arrastrar</b>: a los lados dirige, hacia arriba da hilo &nbsp;·&nbsp; <b>A D / ← →</b> dirigir &nbsp;·&nbsp; <b>S / ↓</b> dar hilo &nbsp;·&nbsp; <b>R</b> reiniciar &nbsp;·&nbsp; <b>E</b> cambiar escenario &nbsp;·&nbsp; <b>V</b> cambiar volantín &nbsp;·&nbsp; <b>M</b> jugar con amigos &nbsp;·&nbsp; <b>T</b> puntajes
   <br>Partidas de 3 minutos: cruza tu hilo con el de un rival y serrucha (tira o da hilo) para comisionarlo
 </div>
 <div id="msg">¡Tira para elevar el volantín!<small>Mantén ESPACIO o el click</small></div>
+<!-- Mando del mouse: aparece donde se apretó el click y muestra hacia dónde se arrastra (js/controles.js) -->
+<div id="mando" hidden><i></i><span class="u">hilo</span><span class="l">◀</span><span class="r">▶</span><span class="d">tirar</span></div>
 <button id="btnNet" aria-label="Jugar con amigos" title="Jugar con amigos (M)">👥</button>
 <button id="btnRank" aria-label="Mejores puntajes" title="Mejores puntajes (T)">🏆<i id="rankDot"></i></button>
 <!-- Fin de la partida y ranking de puntajes máximos (js/puntajes.js) -->

@@ -19,14 +19,43 @@ addEventListener('keydown', e => {
   }
 });
 addEventListener('keyup', e => keys[e.code] = false);
-// Click / toque sobre el escenario = tirar (cuenta los dedos para el multitáctil)
+// Click / toque sobre el escenario = tirar (cuenta los dedos para el multitáctil).
+// Con el mouse, mientras se mantiene apretado se puede arrastrar (como en el Sapito y el Trompo):
+//  a la derecha o izquierda dirige (como D / A), hacia arriba da hilo (como S) y hacia abajo tira.
+//  Se combinan de a dos: un lado + tirar, o un lado + dar hilo. Mientras más se arrastra, más fuerte.
 const canvasPointers = new Set();
 const cv = renderer.domElement;
-cv.addEventListener('pointerdown', e => { canvasPointers.add(e.pointerId); mouseDown = true; });
-const canvasUp = e => { canvasPointers.delete(e.pointerId); mouseDown = canvasPointers.size > 0; };
+const DRAG_DEAD = 8, DRAG_FULL = 80;   // píxeles: zona muerta y arrastre que equivale a la tecla a fondo
+const drag = { id: null, x0: 0, y0: 0, dx: 0, dy: 0 };
+const mandoEl = document.getElementById('mando'), mandoPunto = mandoEl.querySelector('i');
+cv.addEventListener('pointerdown', e => {
+  canvasPointers.add(e.pointerId); mouseDown = true;
+  try { cv.setPointerCapture(e.pointerId); } catch (err) {}   // se sigue el arrastre aunque el mouse salga de la ventana
+  if (drag.id === null) {
+    Object.assign(drag, { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0 });
+    if (e.pointerType === 'mouse') { mandoEl.style.left = e.clientX + 'px'; mandoEl.style.top = e.clientY + 'px'; mandoEl.hidden = false; }
+  }
+});
+cv.addEventListener('pointermove', e => {
+  if (e.pointerId !== drag.id) return;
+  drag.dx = e.clientX - drag.x0; drag.dy = e.clientY - drag.y0;
+  const k = Math.min(1, DRAG_FULL / Math.max(1, Math.hypot(drag.dx, drag.dy)));
+  mandoPunto.style.transform = `translate(${drag.dx * k * 0.45}px, ${drag.dy * k * 0.45}px)`;
+});
+const canvasUp = e => {
+  canvasPointers.delete(e.pointerId); mouseDown = canvasPointers.size > 0;
+  if (e.pointerId === drag.id) { drag.id = null; drag.dx = drag.dy = 0; mandoEl.hidden = true; mandoPunto.style.transform = ''; }
+};
 cv.addEventListener('pointerup', canvasUp);
 cv.addEventListener('pointercancel', canvasUp);
-cv.addEventListener('pointerleave', canvasUp);
+cv.addEventListener('lostpointercapture', canvasUp);
+// Cuánto "aprieta" el arrastre en un eje: -1..1, con zona muerta
+const dragEje = v => { const a = Math.abs(v); return a <= DRAG_DEAD ? 0 : Math.sign(v) * Math.min(1, (a - DRAG_DEAD) / (DRAG_FULL - DRAG_DEAD)); };
+// Lo que pide el mouse ahora: dirigir (-1..1) y dar hilo (0..1; arrastrar hacia arriba)
+function mouseMando() {
+  if (drag.id === null) return { steer: 0, suelta: 0 };
+  return { steer: dragEje(drag.dx), suelta: Math.max(0, -dragEje(drag.dy)) };
+}
 
 // Botones táctiles: se muestran según el último control que se usó (tocar la pantalla → botones;
 // mover el mouse o apretar una tecla → sin botones). Así, si se pasa de celular a PC (o se cambia el modo
@@ -132,7 +161,7 @@ function nextBiome() {
 document.getElementById('place').textContent = `📍 ${BIOME.name} · ${BIOME.place} · ${TOD.name}`;
 setTimeout(() => showToast(`📍 ${BIOME.name} · ${BIOME.place} · ${TOD.name}`), 400);
 addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouseDown = false; canvasPointers.clear(); });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouseDown = false; canvasPointers.clear(); drag.id = null; drag.dx = drag.dy = 0; mandoEl.hidden = true; });
 
 function showMsg(html) { document.getElementById('msg').innerHTML = html; }
 

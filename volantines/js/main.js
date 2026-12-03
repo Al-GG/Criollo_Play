@@ -228,11 +228,12 @@ function loop() {
 
   // Entradas del jugador
   const blocked = pickerOpen || lobbyOpen || rankOpen;   // con una ventana abierta no se maneja el volantín
-  const pulling = !blocked && (keys.Space || mouseDown);
+  const mando = mouseMando();   // arrastrar el mouse con el click apretado (js/controles.js)
+  const pulling = !blocked && (keys.Space || (mouseDown && mando.suelta === 0));   // arrastrar hacia arriba deja de tirar
   if (pulling && !started) { started = true; player.armed = true; showMsg(''); }
   player.pullT = pulling && player.state === 'flying' ? 1 : 0;
-  player.releaseT = !blocked && (keys.KeyS || keys.ArrowDown) && player.state === 'flying' ? 1 : 0;
-  player.steerT = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+  player.releaseT = !blocked && player.state === 'flying' ? Math.max(keys.KeyS || keys.ArrowDown ? 1 : 0, mando.suelta) : 0;
+  player.steerT = clamp((keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + mando.steer, -1, 1);
   if (blocked || player.state !== 'flying') player.steerT = 0;
   updateRound(frame);
 
