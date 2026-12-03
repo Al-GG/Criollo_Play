@@ -172,7 +172,10 @@ async function netHost() {
   setNetStatus('Creando sala...');
   try { await loadPeerJS(); } catch (e) { setNetStatus(e.message); return; }
   const intentar = n => {
-    const code = String(1000 + Math.floor(Math.random() * 9000));
+    // El código lleva el escenario y la hora (código % 18, ver SALA_COMBO en js/escenarios.js): el invitado carga
+    // lo mismo de entrada. Recargar y reconectarse al tiro a veces fallaba (se quedaba en "Conectando...").
+    const combo = BIOME_KEYS.indexOf(BIOME_KEY) * 3 + Object.keys(TIMES).indexOf(TIME_KEY);   // 0..17
+    const code = String((56 + Math.floor(Math.random() * 499)) * 18 + combo);              // 1008..9989
     const peer = new Peer(NET_PREFIX + code);
     peer.on('open', () => {
       Object.assign(NET, { role: 'host', peer, code, myId: 'host', connected: true });
@@ -258,13 +261,26 @@ async function netJoin(code) {
   try { await loadPeerJS(); } catch (e) { showMsg('Sin conexión<small>' + e.message + '</small>'); return; }
   const peer = new Peer();
   NET.peer = peer;
-  peer.on('open', () => {
-    const conn = peer.connect(NET_PREFIX + code);
+  // A veces la negociación de WebRTC falla: si en 9 s no llega respuesta (o da error), se reintenta
+  let intentos = 0, espera = null;
+  const conectar = () => {
+    intentos++;
+    const conn = peer.connect(NET_PREFIX + code, { reliable: true });
     NET.hostConn = conn;
+    const reintentar = () => {
+      if (NET.hostConn !== conn || NET.connected || NET.leaving) return;
+      clearTimeout(espera);
+      conn.close();
+      if (intentos < 4) setTimeout(conectar, 1000);
+      else { showMsg('No se pudo conectar a la sala<small>Volviendo al modo de un jugador...</small>'); setTimeout(backToSolo, 3500); }
+    };
+    espera = setTimeout(reintentar, 9000);
     conn.on('open', () => conn.send({ t: 'ask' }));
-    conn.on('data', guestOnData);
-    conn.on('close', guestLost);
-  });
+    conn.on('data', m => { if (m.t === 'welcome') clearTimeout(espera); guestOnData(m); });
+    conn.on('error', reintentar);
+    conn.on('close', () => { if (NET.hostConn === conn && NET.connected) guestLost(); else reintentar(); });
+  };
+  peer.on('open', conectar);
   peer.on('error', err => {
     if (err.type === 'peer-unavailable') {
       showMsg(`No existe la sala VOLA-${code}<small>Revisa el código. Volviendo al modo de un jugador...</small>`);
@@ -279,7 +295,9 @@ function guestOnData(msg) {
     setTimeout(backToSolo, 3500);
   } else if (msg.t === 'info') {
     // Si el anfitrión juega en otro escenario u hora, recarga con los mismos
-    if (msg.biome !== BIOME_KEY || msg.hora !== TIME_KEY) {
+    if (msg.biome !== BIOME_KEY || msg.hora !== TIME_KEY) {   // por si acaso (el código ya trae escenario y hora)
+      NET.leaving = true;
+      NET.hostConn?.close(); NET.peer?.destroy();
       location.href = `${location.pathname}?escenario=${msg.biome}&hora=${msg.hora}&unirse=${NET.code}`;
       return;
     }

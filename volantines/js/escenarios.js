@@ -72,7 +72,11 @@ const BIOMES = {
 };
 
 const BIOME_KEYS = Object.keys(BIOMES);
+// Al entrar a una sala (?unirse=1234), el código dice dónde juega el anfitrión: código % 18 = escenario × 3 + hora
+// (js/red.js lo elige así). Así el invitado carga lo mismo de entrada y no tiene que recargar para reconectarse.
+const SALA_COMBO = NET_JOIN_CODE && NET_JOIN_CODE.length === 4 ? Number(NET_JOIN_CODE) % 18 : -1;
 function pickBiome() {
+  if (SALA_COMBO >= 0) return BIOME_KEYS[Math.floor(SALA_COMBO / 3)];   // el del anfitrión
   const asked = new URLSearchParams(location.search).get('escenario');
   if (asked && BIOMES[asked]) return asked;
   let last = null;
@@ -104,6 +108,7 @@ const TIMES = {
                sunPos: [80, 16, -60], cloud: 0xffc0a0, disc: 0xffb070 },
 };
 const TIME_KEY = (() => {
+  if (SALA_COMBO >= 0) return Object.keys(TIMES)[SALA_COMBO % 3];   // la del anfitrión
   const asked = new URLSearchParams(location.search).get('hora');
   if (asked && TIMES[asked]) return asked;
   const keys = Object.keys(TIMES);
