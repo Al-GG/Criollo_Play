@@ -53,19 +53,24 @@ function updateCercaCam() {
 }
 
 // ---------- Cuadro chico: la misma cámara pegada al trompo, pero del otro ----------
-// Se ve en la cámara "siguiendo al trompo" mientras los dos trompos están en la cancha y el del cuadro sigue en juego
-// (volando, bailando o cayéndose). Se dibuja encima con scissor: una segunda pasada solo en ese rectángulo.
+// En el partido, con la cámara "siguiendo al trompo", el cuadro está siempre (no aparece y desaparece). Muestra al
+// otro: al que no sigue la cámara grande. Parte igual que tu cámara (mirando la troya); en el lanzamiento sigue
+// mirando la troya, y cuando su trompo cae al suelo se centra en él (mientras baila o se está cayendo). Cuando
+// termina de caerse, vuelve a la vista de la troya.
+// Se dibuja encima con scissor: una segunda pasada solo en ese rectángulo.
 // El rectángulo lo da #pip (CSS: tamaño y lugar distintos en PC, celular vertical y horizontal).
 const pipEl = document.getElementById('pip');
 const pipCam = new THREE.PerspectiveCamera(26, 1, 0.02, 60);   // ángulo vertical: el trompo se ve tan cerca como en la cámara grande
 const pipPos = new V3(), pipLook = new V3();
 let pipListo = false;
 pipEl.addEventListener('click', () => { pipCambio = !pipCambio; pipListo = false; });
+// ¿A quién muestra el cuadro? Al que no sigue la cámara grande (null = no hay cuadro)
 function pipObjetivo() {
-  if (match.mode !== 'rival' || camWanted() !== 'cerca' || !tr.mesh || !trR.mesh) return null;
-  const otro = pipCambio ? tr : trR;
-  return enCancha(otro) ? otro : null;
+  if (match.mode !== 'rival' || match.fase === 'fin' || camWanted() !== 'cerca' || !rivalRig) return null;
+  const principal = pipCambio && trR.mesh ? trR : tr.mesh ? tr : trR.mesh ? trR : tr;
+  return principal === trR ? tr : trR;
 }
+const pipPersonaTmp = new V3();
 function renderPip(dt) {
   const T = pipObjetivo();
   pipEl.hidden = !T;
@@ -73,9 +78,13 @@ function renderPip(dt) {
   pipEl.querySelector('span').textContent = T === tr ? 'Tú' : RIVAL.name;
   const r = pipEl.getBoundingClientRect();
   if (r.width < 10) return;
-  const qx = T.pos.x + CERCA_OFF.x, qz = T.pos.z + CERCA_OFF.z, k = pipListo ? 1 - Math.exp(-dt * 5) : 1;
-  pipPos.lerp(tmpPip.set(qx, CERCA_OFF.y + (T.estado === 'vuelo' ? T.pos.y * 0.6 : 0), qz), k);
-  pipLook.lerp(tmpPip.set(T.pos.x, 0.05 + (T.estado === 'vuelo' ? T.pos.y : 0), T.pos.z), k);
+  const k = pipListo ? 1 - Math.exp(-dt * 4) : 1;
+  // Centrado en su trompo desde que toca el suelo hasta que termina de caerse; si no (todavía no tira, va en el aire
+  // o ya se cayó), mirando la troya como tu cámara
+  const sigue = T.mesh && (T.estado === 'baila' || T.estado === 'cae');
+  const fx = sigue ? T.pos.x : 0, fz = sigue ? T.pos.z : 0.3;
+  pipPos.lerp(tmpPip.set(fx + CERCA_OFF.x, CERCA_OFF.y, fz + CERCA_OFF.z), k);
+  pipLook.lerp(pipPersonaTmp.set(fx, 0.05, fz), k);
   pipListo = true;
   pipCam.aspect = r.width / r.height; pipCam.updateProjectionMatrix();
   pipCam.position.copy(pipPos); pipCam.lookAt(pipLook);
