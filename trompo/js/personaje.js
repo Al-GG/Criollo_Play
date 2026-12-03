@@ -77,7 +77,30 @@ function personajeLanzo() { anim.swing = 0; }
 const manoTmp = new V3();
 function handWorld() { return jugador.armR.hand.getWorldPosition(manoTmp); }
 
+// En la cámara de juego (detrás del hombro) el personaje se ve medio transparente, para que no tape la troya.
+// Solo su ropa y su cuerpo: el trompo de la mano usa el material de todos los trompos y queda igual.
+const PERSONAJE_ALFA = 0.3;
+const personajeMats = new Set();
+jugador.root.traverse(o => {
+  if (!o.isMesh) return;
+  for (let p = o; p; p = p.parent) if (p === jugador.enMano) return;
+  personajeMats.add(o.material);
+});
+let personajeAlfa = 1;
+function updateTransparencia(dt) {
+  const quiere = camWanted() === 'jugador' ? PERSONAJE_ALFA : 1;
+  if (Math.abs(personajeAlfa - quiere) < 0.002) return;
+  personajeAlfa += (quiere - personajeAlfa) * Math.min(1, dt * 6);   // de a poco, no de golpe
+  if (Math.abs(personajeAlfa - quiere) < 0.002) personajeAlfa = quiere;
+  for (const m of personajeMats) {
+    if (m.transparent !== personajeAlfa < 1) { m.transparent = personajeAlfa < 1; m.needsUpdate = true; }
+    m.opacity = personajeAlfa;
+    m.depthWrite = personajeAlfa >= 1;   // transparente: que no tape lo que está detrás de él
+  }
+}
+
 function updatePersonaje(dt) {
+  updateTransparencia(dt);
   const r = jugador, t = time, breath = Math.sin(t * 2.2) * 0.015;
   // Pose de espera: el trompo en la mano, delante del pecho
   let sx = 0.55, sz = -0.1, ex = 1.1, lsx = 0.15, lsz = 0.12, lex = 0.3, tx = breath, hx = 0.2, knee = 0.08;

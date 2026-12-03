@@ -18,7 +18,7 @@ const HORA = HORAS[HORA_KEY];
 const LUGAR = { name: 'Patio de tierra', place: 'Pueblo' };
 
 // ---------- Medidas de la cancha ----------
-const CIRCLE_R = 0.9;    // radio de la troya (el círculo rayado en la tierra), centrada en el origen
+const CIRCLE_R = 0.6;    // radio de la troya (el círculo rayado en la tierra), centrada en el origen
 const RAYA_Z = 1.75;     // raya desde donde se lanza (el jugador mira hacia -z)
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -36,9 +36,9 @@ scene.fog = new THREE.Fog(HORA.sky, HORA.fog[0], HORA.fog[1]);
 // "jugador": detrás del que lanza, mirando la troya. "cerca": sigue al trompo de cerca (js/trompo.js la mueve).
 // "arriba": desde arriba, para ver dónde quedaron las tapitas. "vista": panorámica del patio (al empezar y al terminar).
 const CAMS = {
-  jugador: { pos: new V3(-1.15, 3.1, 4.35), look: new V3(0.1, 0, -0.2), hfov: 40 },   // a la izquierda del que lanza: no tapa la troya
+  jugador: { pos: new V3(-1.15, 2.55, 3.35), look: new V3(0.05, 0, -0.05), hfov: 32 },   // a la izquierda del que lanza: no tapa la troya
   cerca:   { pos: new V3(0.4, 0.55, 1.2), look: new V3(0, 0.05, 0), hfov: 40 },
-  arriba:  { pos: new V3(0, 3.9, 1.35), look: new V3(0, 0, -0.05), hfov: 50 },
+  arriba:  { pos: new V3(0, 3.2, 1.0), look: new V3(0, 0, -0.02), hfov: 44 },
   vista:   { pos: new V3(3.2, 1.7, 3.6), look: new V3(-0.3, 0.5, -0.6), hfov: 62 },
 };
 const VISTA_BASE = CAMS.vista.pos.clone();

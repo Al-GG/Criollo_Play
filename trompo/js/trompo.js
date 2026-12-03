@@ -80,9 +80,9 @@ function placeTapitas() {
   for (let i = 0; i < N_TAPITAS; i++) {
     let x, z, tries = 0;
     do {
-      const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * CIRCLE_R * 0.62;
+      const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * CIRCLE_R * 0.7;
       x = Math.cos(a) * r; z = Math.sin(a) * r; tries++;
-    } while (tries < 200 && tapitas.some(t => Math.hypot(t.pos.x - x, t.pos.z - z) < 0.13));
+    } while (tries < 200 && tapitas.some(t => Math.hypot(t.pos.x - x, t.pos.z - z) < 0.11));
     const mesh = new THREE.Mesh(tapaGeo, tapaMats[i % tapaMats.length]);
     mesh.castShadow = true; mesh.receiveShadow = true;
     mesh.rotation.y = Math.random() * 7;

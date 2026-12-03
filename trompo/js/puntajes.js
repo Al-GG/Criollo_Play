@@ -1,12 +1,12 @@
 'use strict';
-// Partida de 5 tiros y puntajes máximos (ranking)
+// Partida de 10 tiros y puntajes máximos (ranking)
 // (Script clásico: comparte variables con los demás archivos de js/. Ver el orden de carga en index.html.)
 //
 // El ranking vive en el backend de Criollo Play (../servidor/servidor.js). Si el juego se abre desde ese servidor
 // (http://localhost:3000/trompo/, la IP del PC o un túnel), lo usa solo. Si no hay servidor (doble click,
 // GitHub Pages o el servidor apagado), los récords se guardan en este navegador, sin avisos.
 
-const TIROS_POR_PARTIDA = 5;
+const TIROS_POR_PARTIDA = 10;
 const RANK_GAME = 'trompo';             // nombre del juego en el backend
 const RANK_SHOW = 10;
 const LOCAL_RECORDS = 'trompo.records';
@@ -23,9 +23,9 @@ const END_SETTLE = 1.0;   // segundos con todo quieto antes de cerrar la partida
 
 // Tapitas que están fuera de la troya ahora (si una vuelve a entrar, deja de contar) y segundos enteros bailando
 function roundData() {
-  return { tapitas: tapitas.filter(tapaAfuera).length, segundos: Math.min(200, Math.floor(round.segundos)) };
+  return { tapitas: tapitas.filter(tapaAfuera).length, segundos: Math.min(400, Math.floor(round.segundos)) };
 }
-// Termina cuando se lanzaron los 5 trompos, el último se cayó y las tapitas quedaron quietas
+// Termina cuando se lanzaron los 10 trompos, el último se cayó y las tapitas quedaron quietas
 function updateRound(dt) {
   if (round.over || round.thrown < TIROS_POR_PARTIDA || trompoActivo() || tapasMoviendo()) { round.settle = 0; return; }
   round.settle += dt;

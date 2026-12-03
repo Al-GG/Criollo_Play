@@ -6,7 +6,7 @@ Tercer juego de [**Criollo Play**](../README.md): el **trompo**, el de toda la v
 
 ## Cómo se juega
 
-Tienes **5 tiros**. En cada uno:
+Tienes **10 tiros**. En cada uno:
 
 1. **Apunta y carga la fuerza.** Mientras mantienes apretado, la barra sube y baja; la fuerza dice qué tan lejos cae.
 2. **Suelta para lanzar.** El trompo sale en globo desde la mano.
@@ -19,7 +19,7 @@ Mientras baila, el trompo camina por la troya y **escupe las tapitas que toca**:
 | | Puntos |
 |---|---|
 | Cada tapita fuera de la troya al terminar | 50 |
-| Cada segundo bailando (sumando los 5 tiros) | 5 |
+| Cada segundo bailando (sumando los 10 tiros) | 5 |
 
 Al terminar, escribes tu nombre y entras al ranking.
 
@@ -58,7 +58,7 @@ js/
   trompo.js       el trompo y las tapitas: lanzamiento, tirón y física del baile
   personaje.js    el que lanza
   controles.js    apuntar, cargar, tirón, botones táctiles
-  puntajes.js     partida de 5 tiros y ranking (habla con el backend)
+  puntajes.js     partida de 10 tiros y ranking (habla con el backend)
   main.js         ciclo principal y HUD
 ```
 

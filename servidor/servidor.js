@@ -45,9 +45,9 @@ const JUEGOS = {
   },
   trompo: {
     nombre: 'Trompo',
-    campos: {   // partida de 5 tiros
+    campos: {   // partida de 10 tiros
       tapitas:  { min: 0, max: 8, entero: true },     // tapitas que quedaron fuera de la troya (hay 8)
-      segundos: { min: 0, max: 200, entero: true },   // segundos que bailaron los trompos, sumados
+      segundos: { min: 0, max: 400, entero: true },   // segundos que bailaron los trompos, sumados
     },
     puntaje: d => d.tapitas * 50 + d.segundos * 5,
   },
