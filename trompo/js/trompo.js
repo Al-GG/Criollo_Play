@@ -45,6 +45,8 @@ function franjasTex(colores) {
 }
 const trompoMat = new THREE.MeshStandardMaterial({ map: franjasTex(['#ffffff', '#1f5bd1', '#d52b1e']), roughness: 0.45, metalness: 0.05 });
 const trompoMatRival = new THREE.MeshStandardMaterial({ map: franjasTex(['#f2c84b', '#1f8f3a', '#f2c84b']), roughness: 0.45, metalness: 0.05 });
+const trompoMatRival2 = new THREE.MeshStandardMaterial({ map: franjasTex(['#ffffff', '#8a4ad8', '#f28c28']), roughness: 0.45, metalness: 0.05 });   // el segundo amigo (de a 3)
+const matDe = dueno => (dueno === 'rival' ? trompoMatRival : dueno === 'rival2' ? trompoMatRival2 : trompoMat);
 const puaMat = new THREE.MeshStandardMaterial({ color: 0xa9b1ba, metalness: 0.85, roughness: 0.3 });
 const PERFIL = [[0.004, 0.016], [0.012, 0.022], [0.024, 0.036], [0.035, 0.054], [0.043, 0.074], [0.046, 0.088],
   [0.044, 0.1], [0.034, 0.108], [0.016, 0.112], [0.009, 0.113]].map(([r, y]) => new THREE.Vector2(r, y));
@@ -156,7 +158,7 @@ const quitarTrompo = () => retirar(tr);
 // Lanza un trompo desde un punto hacia el ángulo yaw, a la distancia d (horizontal)
 function lanzarDesde(T, from, yaw, d) {
   retirar(T);   // el anterior se recoge
-  T.mesh = buildTrompo(T.dueno === 'rival' ? trompoMatRival : trompoMat);
+  T.mesh = buildTrompo(matDe(T.dueno));
   scene.add(T.mesh.root);
   T.from.copy(from);
   T.to.set(from.x + Math.sin(yaw) * d, 0, from.z - Math.cos(yaw) * d);

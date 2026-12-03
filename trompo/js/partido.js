@@ -41,6 +41,8 @@ const match = {
   jugadorTiro: false, rivalTiro: false, rivalEn: null, rivalMuere: null,
   zurdo: false, pts: null, nivel: null,   // nivel: facil, normal o dificil (RIVALES)
   online: false,      // contra un amigo en línea (js/red.js): no hay compu; el anfitrión manda la ronda y los puntos
+  tres: false,        // en línea de a 3: hay un segundo rival (trR2, rival2...)
+  rival2Tiro: false,
 };
 let modoOpen = false;
 const statsVacias = () => ({ tapitas: 0, segundos: 0, quino: 0, tumbado: 0, sacado: 0 });
@@ -58,23 +60,40 @@ let rivalRig = null, rivalCarga = null;
 // Se elige al empezar el partido y se queda ahí todas las rondas.
 function ubicarRival(ang = Math.PI / 2 + Math.PI + (Math.random() * 2 - 1) * 110 * DEG) {
   match.angRival = ang;
+  if (rivalRig) scene.remove(rivalRig.root);
+  rivalRig = pararEn(ang, RIVAL.look, HAND_R, match.zurdo);
+}
+// Para a un personaje alrededor de la troya, en el ángulo ang (a la misma distancia que tu mano), mirando al centro.
+// Deja en hand dónde está su mano (de donde sale su trompo).
+function pararEn(ang, look, hand, zurdo) {
   const fx = -Math.cos(ang), fz = -Math.sin(ang);   // hacia el centro
   const rx = -fz, rz = fx;                          // su derecha
-  const lado = match.zurdo ? -1 : 1;                // un zurdo lanza con la izquierda
+  const lado = zurdo ? -1 : 1;                      // un zurdo lanza con la izquierda
   const D = Math.hypot(HAND.x, HAND.z);
-  HAND_R.set(-fx * D, HAND.y, -fz * D);
-  if (rivalRig) scene.remove(rivalRig.root);
-  rivalRig = buildCharacter(RIVAL.look);
-  rivalRig.root.position.set(HAND_R.x - rx * 0.25 * lado - fx * 0.27, 0, HAND_R.z - rz * 0.25 * lado - fz * 0.27);
-  rivalRig.root.rotation.y = Math.atan2(-fx, -fz);
-  if (match.zurdo) rivalRig.root.scale.x = -1;   // en espejo: el trompo queda en la mano izquierda
-  scene.add(rivalRig.root);
+  hand.set(-fx * D, HAND.y, -fz * D);
+  const rig = buildCharacter(look);
+  rig.root.position.set(hand.x - rx * 0.25 * lado - fx * 0.27, 0, hand.z - rz * 0.25 * lado - fz * 0.27);
+  rig.root.rotation.y = Math.atan2(-fx, -fz);
+  if (zurdo) rig.root.scale.x = -1;   // en espejo: el trompo queda en la mano izquierda
+  scene.add(rig.root);
+  return rig;
+}
+// ---------- El segundo rival (solo en línea de a 3: el otro amigo) ----------
+const trR2 = nuevoTrompo('rival2', 1);
+const HAND_R2 = new V3();
+const rival2Anim = { swing: -1, fase: 3.1 };
+let rival2Rig = null, rival2Carga = null;
+let RIVAL2 = { name: '' };
+function ubicarRival2(ang) {
+  if (rival2Rig) scene.remove(rival2Rig.root);
+  rival2Rig = pararEn(ang, RIVAL2.look, HAND_R2, false);
 }
 function quitarRival() {
   if (rivalRig) scene.remove(rivalRig.root);
-  rivalRig = null; rivalCarga = null;
-  retirar(trR);
-  const i = trompos.indexOf(trR); if (i >= 0) trompos.splice(i, 1);
+  if (rival2Rig) scene.remove(rival2Rig.root);
+  rivalRig = rival2Rig = null; rivalCarga = rival2Carga = null;
+  for (const T of [trR, trR2]) { retirar(T); const i = trompos.indexOf(T); if (i >= 0) trompos.splice(i, 1); }
+  match.tres = false;
 }
 const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 0.5;   // ~normal, desvío ≈ 1
 // Elige a qué tirarle: a tu trompo si está bailando (para pegarle desde arriba) o a una tapita que siga adentro
@@ -115,7 +134,7 @@ modoEl.querySelectorAll('[data-modo]').forEach(b => b.addEventListener('click', 
 document.getElementById('modoVolver').addEventListener('click', closeModo);
 
 function startPractice() {
-  match.mode = 'practica'; match.fase = 'idle'; match.online = false;
+  match.mode = 'practica'; match.fase = 'idle'; match.online = false; match.tres = false;
   quitarRival();
   document.body.classList.remove('partido');
   newRound();
@@ -124,6 +143,7 @@ function startPractice() {
 function startMatch(nivel = match.nivel || 'normal') {
   closeModo(); closeRanking();
   match.mode = 'rival'; match.ronda = 0; match.nivel = nivel; match.online = false;
+  if (match.tres) quitarRival();
   RIVAL = RIVALES[nivel];
   Object.assign(trR, RIVAL.baile);
   match.zurdo = Math.random() < 0.5;
@@ -143,7 +163,7 @@ function empezarRonda(extra = '') {
   // Cómo va a tirar él en esta ronda (no se avisa): antes que tú, después o al mismo tiempo
   match.orden = ['antes', 'despues', 'juntos'][Math.floor(Math.random() * 3)];
   match.fase = 'aviso'; match.t = 0; match.settle = 0;
-  match.jugadorTiro = false; match.rivalTiro = false; match.rivalEn = null; match.rivalMuere = null;
+  match.jugadorTiro = false; match.rivalTiro = false; match.rival2Tiro = false; match.rivalEn = null; match.rivalMuere = null;
   showMsg(`Ronda ${match.ronda + 1} de ${RONDAS}${extra ? '<small>' + extra + '</small>' : ''}`);
 }
 // ¿Puedes tirar ahora? Una vez por ronda, cuando quieras
@@ -160,6 +180,7 @@ function jugadorTieneTrompo() {
 function updatePartido(dt) {
   if (match.mode !== 'rival') return;
   if (rivalRig) poseRig(rivalRig, rivalAnim, dt, rivalCarga, !match.rivalTiro && match.fase !== 'fin');
+  if (rival2Rig) poseRig(rival2Rig, rival2Anim, dt, rival2Carga, !match.rival2Tiro && match.fase !== 'fin');
   if (match.online && NET.role === 'guest') return;   // el invitado solo muestra: la ronda la lleva el anfitrión
   if ((modoOpen || rankOpen) && !match.online) return;   // pausa contra la compu (en línea el amigo sigue jugando)
   match.t += dt;
@@ -194,8 +215,8 @@ function updatePartido(dt) {
       if (match.rivalMuere === null) match.rivalMuere = match.t + 1 + Math.random() * 2;
       if (match.t >= match.rivalMuere) trR.w = Math.min(trR.w, 12);
     }
-    // Fin de la ronda: tiraron los dos y todo quedó quieto
-    if (match.jugadorTiro && match.rivalTiro && !algunTrompoActivo() && !tapasMoviendo()) {
+    // Fin de la ronda: tiraron todos y todo quedó quieto
+    if (match.jugadorTiro && match.rivalTiro && (!match.tres || match.rival2Tiro) && !algunTrompoActivo() && !tapasMoviendo()) {
       match.settle += dt;
       if (match.settle > 1.2) terminarRonda();
     } else match.settle = 0;
@@ -209,8 +230,9 @@ function updatePartido(dt) {
 function terminarRonda() {
   match.pts.jugador.segundos += tr.baile;
   match.pts.rival.segundos += trR.baile;
-  tr.baile = trR.baile = 0;
-  retirar(tr); retirar(trR);   // se recogen los trompos
+  if (match.tres) match.pts.rival2.segundos += trR2.baile;
+  tr.baile = trR.baile = trR2.baile = 0;
+  retirar(tr); retirar(trR); retirar(trR2);   // se recogen los trompos
   match.fase = 'entre'; match.t = 0;
 }
 
@@ -225,17 +247,20 @@ alEvento = (tipo, de, v) => {
     v.ganada = de; p.tapitas++;
   } else if ((tipo === 'quino' || tipo === 'tumbado' || tipo === 'sacado') && v.dueno !== de) p[tipo]++;
   else return;
-  avisoEvento(tipo, de === 'jugador');
-  if (match.online) netSend({ t: 'ev', tipo, de });   // el invitado también lo ve
+  const a = tipo === 'tapita' ? null : v.dueno;
+  avisoEvento(tipo, de, a);
+  if (match.online) netEvento(tipo, de, a);   // los invitados también lo ven
 };
-// El aviso en pantalla de lo que pasó (tuyo = lo hiciste tú)
-function avisoEvento(tipo, tuyo) {
-  const n = RIVAL.name, P = PTS_PARTIDO;
+// El aviso en pantalla de lo que pasó: de = quién lo hizo, a = a quién (claves: jugador = tú, rival, rival2)
+const nombreDe = k => (k === 'jugador' ? 'Tú' : k === 'rival2' ? RIVAL2.name : RIVAL.name);
+function avisoEvento(tipo, de, a) {
+  const P = PTS_PARTIDO, n = nombreDe(de), m = nombreDe(a);
+  const tuyo = de === 'jugador', ati = a === 'jugador';
   const txt = {
     tapita:  tuyo ? [`¡Tapita! +${P.tapitas}`, 'bueno'] : [`${n} sacó una tapita`, 'malo'],
-    quino:   tuyo ? [`¡Quiño! +${P.quino}`, 'quine'] : [`¡${n} te dio un quiño!`, 'malo'],
-    tumbado: tuyo ? [`¡Lo tumbaste! +${P.tumbado}`, 'perfecto'] : [`${n} te tumbó`, 'malo'],
-    sacado:  tuyo ? [`¡Lo sacaste de la troya! +${P.sacado}`, 'perfecto'] : [`${n} te sacó de la troya`, 'malo'],
+    quino:   tuyo ? [`¡Quiño! +${P.quino}`, 'quine'] : ati ? [`¡${n} te dio un quiño!`, 'malo'] : [`${n} le dio un quiño a ${m}`, 'malo'],
+    tumbado: tuyo ? [`¡Lo tumbaste! +${P.tumbado}`, 'perfecto'] : ati ? [`${n} te tumbó`, 'malo'] : [`${n} tumbó a ${m}`, 'malo'],
+    sacado:  tuyo ? [`¡Lo sacaste de la troya! +${P.sacado}`, 'perfecto'] : ati ? [`${n} te sacó de la troya`, 'malo'] : [`${n} sacó a ${m} de la troya`, 'malo'],
   }[tipo];
   if (txt) showToast(txt[0], txt[1]);
 }
@@ -245,6 +270,8 @@ function updateMarcador() {
   if (match.mode !== 'rival') return;
   el('mPts0').textContent = totalDe(statsVivas('jugador', tr));
   el('mPts1').textContent = totalDe(statsVivas('rival', trR));
+  el('mFila2').hidden = !match.tres;
+  if (match.tres) el('mPts2').textContent = totalDe(statsVivas('rival2', trR2));
   el('mTurno').textContent = match.fase === 'fin' ? 'Final' : `Ronda ${Math.min(match.ronda + 1, RONDAS)} de ${RONDAS}`;
 }
 
@@ -252,19 +279,23 @@ function updateMarcador() {
 function finPartido() {
   match.fase = 'fin';
   showMsg('');
-  const a = match.pts.jugador, b = match.pts.rival, yo = totalDe(a), el2 = totalDe(b);
+  // Los jugadores: tú, el rival y (de a 3) el otro
+  const js = [['Tú', match.pts.jugador], [RIVAL.name, match.pts.rival]];
+  if (match.tres) js.push([RIVAL2.name, match.pts.rival2]);
+  const tot = js.map(([, p]) => totalDe(p)), yo = tot[0], max = Math.max(...tot);
+  const ganadores = js.filter((_, i) => tot[i] === max);
   updateMarcador();
   rankOpen = true;
   rankEl.hidden = false;
   rankEl.classList.add('partido');
-  $r('finTitle').textContent = yo > el2 ? '¡Ganaste! 🎉' : yo < el2 ? `Ganó ${RIVAL.name}` : '¡Empate!';
+  $r('finTitle').textContent = ganadores.length > 1 ? (yo === max ? '¡Empate!' : `Empataron ${ganadores.map(g => g[0]).join(' y ')}`) : yo === max ? '¡Ganaste! 🎉' : `Ganó ${ganadores[0][0]}`;
   $r('finResult').hidden = false;
-  $r('finPoints').textContent = `${yo} – ${el2}`;
+  $r('finPoints').textContent = tot.join(' – ');
   const filas = [['Tapitas', 'tapitas'], ['Segundos bailando', 'segundos'], ['Quiños (desde arriba)', 'quino'], ['Tumbadas', 'tumbado'], ['Sacadas de la troya', 'sacado']];
   const n = (p, k) => k === 'segundos' ? Math.floor(p[k]) : p[k];
-  $r('finDetail').innerHTML = `<table class="turnos"><tr><th></th><th>Tú</th><th>${RIVAL.name}</th></tr>` +
-    filas.map(([t, k]) => `<tr><td>${t} <small>×${PTS_PARTIDO[k]}</small></td><td>${n(a, k)}</td><td>${n(b, k)}</td></tr>`).join('') +
-    `<tr><td>Total</td><td><b>${yo}</b></td><td><b>${el2}</b></td></tr></table>`;
+  $r('finDetail').innerHTML = `<table class="turnos"><tr><th></th>${js.map(([nm]) => `<th>${nm}</th>`).join('')}</tr>` +
+    filas.map(([t, k]) => `<tr><td>${t} <small>×${PTS_PARTIDO[k]}</small></td>${js.map(([, p]) => `<td>${n(p, k)}</td>`).join('')}</tr>`).join('') +
+    `<tr><td>Total</td>${tot.map(x => `<td><b>${x}</b></td>`).join('')}</tr></table>`;
   $r('finForm').hidden = true;
   $r('finStatus').textContent = '';
   $r('finAgain').hidden = false; $r('finAgain').textContent = 'Revancha';

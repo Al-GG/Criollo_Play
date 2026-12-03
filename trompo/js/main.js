@@ -63,10 +63,17 @@ const pipEl = document.getElementById('pip');
 const pipCam = new THREE.PerspectiveCamera(26, 1, 0.02, 60);   // ángulo vertical: el trompo se ve tan cerca como en la cámara grande
 const pipPos = new V3(), pipLook = new V3();
 let pipListo = false;
-pipEl.addEventListener('click', () => { pipCambio = !pipCambio; pipListo = false; });
+// De a 2, tocar el cuadro intercambia las vistas; de a 3, cambia a cuál de los otros dos muestra
+let pipOtro = 0;
+pipEl.addEventListener('click', () => { if (match.tres) pipOtro = 1 - pipOtro; else pipCambio = !pipCambio; pipListo = false; });
 // ¿A quién muestra el cuadro? Al que no sigue la cámara grande (null = no hay cuadro)
 function pipObjetivo() {
   if (match.mode !== 'rival' || match.fase === 'fin' || camWanted() !== 'cerca' || !rivalRig) return null;
+  if (match.tres) {   // de a 3: uno de los otros dos (si el elegido no tiene trompo en juego y el otro sí, ese)
+    const otros = pipOtro ? [trR2, trR] : [trR, trR2];
+    const enJuego = T => T.estado === 'baila' || T.estado === 'cae';
+    return !enJuego(otros[0]) && enJuego(otros[1]) ? otros[1] : otros[0];
+  }
   const principal = pipCambio && trR.mesh ? trR : tr.mesh ? tr : trR.mesh ? trR : tr;
   return principal === trR ? tr : trR;
 }
@@ -75,7 +82,7 @@ function renderPip(dt) {
   const T = pipObjetivo();
   pipEl.hidden = !T;
   if (!T) { pipListo = false; return; }
-  pipEl.querySelector('span').textContent = T === tr ? 'Tú' : RIVAL.name;
+  pipEl.querySelector('span').textContent = T === tr ? 'Tú' : T === trR2 ? RIVAL2.name : RIVAL.name;
   const r = pipEl.getBoundingClientRect();
   if (r.width < 10) return;
   const k = pipListo ? 1 - Math.exp(-dt * 4) : 1;

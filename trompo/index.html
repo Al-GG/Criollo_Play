@@ -23,6 +23,7 @@
   <div class="turno" id="mTurno">Ronda 1 de 10</div>
   <div class="fila" id="mFila0"><span class="n" id="mName0">Tú</span><b id="mPts0">0</b></div>
   <div class="fila rival" id="mFila1"><span class="n" id="mName1">Rival</span><b id="mPts1">0</b></div>
+  <div class="fila rival" id="mFila2" hidden><span class="n" id="mName2">Rival 2</span><b id="mPts2">0</b></div>
 </div>
 <!-- Elegir modo: práctica o partido contra un rival (js/partido.js) -->
 <div id="modo" hidden>
@@ -37,14 +38,15 @@
     <button class="op" data-modo="dificil"><span class="ic">🏆</span><span><b>el Campeón</b><small>Difícil · buen tirón y casi siempre te busca el quiño</small></span></button>
     </div>
     <!-- Con un amigo en línea (js/red.js) -->
-    <div class="sep">Con un amigo, en línea (necesita internet)</div>
+    <div class="sep">Con amigos, en línea: hasta 3 jugadores (necesita internet)</div>
     <div id="sala">
       <div id="salaInicio">
         <input id="salaNombre" maxlength="16" placeholder="Tu nombre" autocomplete="nickname">
-        <button class="op" id="salaCrear"><span class="ic">👥</span><span><b>Crear sala</b><small>Te da un código para pasarle a tu amigo</small></span></button>
+        <button class="op" id="salaCrear"><span class="ic">👥</span><span><b>Crear sala</b><small>Te da un código para pasarle a tus amigos (hasta 2)</small></span></button>
         <form id="salaUnirse"><input id="salaCodigo" placeholder="Código, ej. TROM-1234" maxlength="9" autocomplete="off"><button type="submit">Unirse</button></form>
       </div>
       <p id="salaEstado"></p>
+      <button id="salaJugar" class="wide" hidden>¡A jugar!</button>
       <button id="salaSalir" class="link" hidden>Salir de la sala</button>
     </div>
     <button id="modoVolver" class="link" hidden>Volver al juego</button>

@@ -27,7 +27,7 @@ Mientras baila, el trompo camina por la troya y **escupe las tapitas que toca**:
 | Tumbarlo (se cae por tu golpe y el tuyo sigue bailando) | 75 |
 | Sacarlo de la troya de un golpe | 50 |
 
-- **Con un amigo, en línea:** en el menú, uno aprieta **Crear sala** y le pasa el código (por ejemplo `TROM-4821`) al otro, que lo escribe y aprieta **Unirse**. Juegan el mismo partido de 10 rondas, cada uno desde su PC o celular y desde su lado de la troya. Necesita internet (PeerJS).
+- **Con amigos, en línea (hasta 3 jugadores):** en el menú, uno aprieta **Crear sala** y les pasa el código (por ejemplo `TROM-4821`) a uno o dos amigos, que lo escriben y aprietan **Unirse**. Cuando están todos, el que creó la sala aprieta **¡A jugar!**. Juegan el mismo partido de 10 rondas, cada uno desde su PC o celular y desde su lado de la troya (de a 3, en triángulo). Necesita internet (PeerJS).
 
 Cuando dos trompos chocan: si giran para el mismo lado se rozan fuerte y salen rebotando (un chispazo); si giran al revés casi ruedan uno sobre el otro y el más rápido le pasa giro al más lento. Cada choque los ladea, y más al que gira lento.
 

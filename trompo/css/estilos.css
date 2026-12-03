@@ -269,3 +269,5 @@ body.touch #pip { top: calc(150px + env(safe-area-inset-top, 0px)); bottom: auto
 #salaEstado:empty { display: none; }
 #salaEstado .code { font-size: 24px; letter-spacing: 1px; color: #2e8b2e; user-select: all; }
 #netHud { font-size: 12px; opacity: 0.9; }
+#sala button.wide { width: 100%; background: #2e8b2e; margin-top: 8px; font-size: 16px; }
+#marcador .fila.rival + .fila.rival b { color: #c9a0ff; }

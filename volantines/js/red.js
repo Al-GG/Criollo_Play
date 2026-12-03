@@ -61,8 +61,8 @@ function refreshLobby() {
   document.getElementById('lobbyLeave').hidden = !inRoom;
   if (NET.role === 'host') {
     setNetStatus(`Tu sala: <b class="code">VOLA-${NET.code}</b><br>${NET.conns.size
-      ? 'Jugando con ' + [...NET.conns.values()].map(c => c.flyer.name).join(', ') + '.'
-      : 'Pásale este código a tus amigos. Esperando jugadores...'}`);
+      ? 'Jugando con ' + [...NET.conns.values()].map(c => c.flyer.name).join(', ') + `. (${1 + NET.conns.size} de ${1 + NET_MAX_GUESTS} jugadores)`
+      : `Pásale este código a tus amigos (hasta ${NET_MAX_GUESTS}). Esperando jugadores...`}`);
   } else if (NET.role === 'guest') {
     setNetStatus(NET.connected ? `Estás en la sala <b class="code">VOLA-${NET.code}</b> como ${player.name}.` : `Conectando a VOLA-${NET.code}...`);
   }

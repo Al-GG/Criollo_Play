@@ -215,3 +215,4 @@ body.touch #btnRank { right: 236px; }
 #mando .d { bottom: -18px; left: 50%; transform: translateX(-50%); }
 #mando .l { left: -16px; top: 50%; transform: translateY(-50%); }
 #mando .r { right: -16px; top: 50%; transform: translateY(-50%); }
+#lobby .max { margin: -4px 0 10px; color: #666; font-size: 13px; }

@@ -60,7 +60,7 @@ function refreshSala() {
   if (!enSala) { if (!$n('salaNombre').value) $n('salaNombre').value = miNombre(); return; }
   const otro = NET.names[NET.role === 'host' ? 1 : 0];
   if (match.online) setSalaEstado(`Sala <b class="code">SAPO-${NET.code}</b><br>Jugando con ${otro}`);
-  else if (NET.role === 'host') setSalaEstado(`Tu sala: <b class="code">SAPO-${NET.code}</b><br>Pásale este código a tu amigo. Esperando que entre...`);
+  else if (NET.role === 'host') setSalaEstado(`Tu sala: <b class="code">SAPO-${NET.code}</b><br>Pásale este código a tu amigo (se juega de a 2). Esperando que entre...`);
   else setSalaEstado(`Conectando a la sala SAPO-${NET.code}...`);
 }
 function updateNetHud() {
