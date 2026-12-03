@@ -17,7 +17,7 @@ Mientras baila, el trompo camina por la troya y **escupe las tapitas que toca**:
 ## Modos
 
 - **Práctica:** 10 tiros solo, y tu puntaje entra al ranking.
-- **Partido contra Don Beto:** 10 rondas, cada uno con su trompo. Don Beto se para en cualquier parte alrededor de la troya, a tu misma distancia, y puede ser diestro (su trompo gira igual que el tuyo) o zurdo (gira al revés: los choques son distintos). Tú tiras cuando quieras, y él a veces lanza antes que tú, a veces espera que caiga el tuyo para apuntarle y a veces tira al mismo tiempo que tú. Cuando tu trompo se cae, al suyo le queda poco. Su trompo es verde y amarillo.
+- **Partido contra un rival:** **el Pato** (fácil: un cabro chico que tira a lo loco), **Don Beto** (normal) o **el Campeón** (difícil: buen tirón y casi siempre te busca el quiño). 10 rondas, cada uno con su trompo. El rival se para en un lugar al azar alrededor de la troya, a tu misma distancia (y ahí se queda todo el partido), y puede ser diestro (su trompo gira igual que el tuyo) o zurdo (gira al revés: los choques son distintos). Tú tiras cuando quieras, y él a veces lanza antes que tú, a veces espera que caiga el tuyo para apuntarle y a veces tira al mismo tiempo que tú. Cuando tu trompo se cae, al suyo le queda poco. Su trompo es verde y amarillo.
 
 | En el partido | Puntos |
 |---|---|

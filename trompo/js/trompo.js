@@ -117,6 +117,10 @@ function nuevoTrompo(dueno, s = 1) {
     choqueT: -9,     // último choque con otro trompo (para no contarlo varias veces)
     afuera: false,   // ya se contó que lo sacaron de la troya
     dentro: false,   // estuvo dentro de la troya después de caer (si cayó afuera, no se lo puede "sacar")
+    // Cómo baila (el del rival de la compu: cae más ladeado, le cuesta enderezarse y pierde giro más rápido)
+    ladeo: 0,        // inclinación extra al caer (rad, al azar hasta este valor)
+    endereza: 1,     // qué tan rápido se endereza con mucho giro (1 = normal)
+    roce: 1,         // multiplica el roce que le gasta el giro
   };
 }
 const tr = nuevoTrompo('jugador', 1);   // el tuyo
@@ -193,7 +197,7 @@ function aplicarTiron(T) {
   const c = calidadTiron(T);
   T.q = c.q;
   T.w = 30 + 90 * c.q + (Math.random() - 0.5) * 8;
-  T.theta = (1 - c.q) * 0.5 + Math.random() * 0.12;
+  T.theta = (1 - c.q) * 0.5 + Math.random() * 0.12 + (T.ladeo ? T.ladeo * (0.4 + 0.6 * Math.random()) : 0);
   if (T === tr && c.txt) showToast(c.txt, c.cls);
 }
 
@@ -281,9 +285,10 @@ function pasoVuelo(T, h) {
 function pasoBaile(T, h) {
   T.baile += h;
   if (T === tr && match.mode === 'practica') round.segundos += h;
-  T.w = Math.max(0, T.w - (W_ROCE[0] + W_ROCE[1] * T.w) * h);
+  T.w = Math.max(0, T.w - (W_ROCE[0] + W_ROCE[1] * T.w) * T.roce * h);
   // Con mucho giro se endereza solo; con poco se ladea cada vez más (y más rápido mientras más ladeado)
   let dth = 0.35 * (W_CRIT / Math.max(T.w, 1) - 0.8);
+  if (dth < 0) dth *= T.endereza;
   if (T.w < W_CRIT) dth += 1.3 * Math.sin(T.theta) * (1 - T.w / W_CRIT);
   T.theta = clamp(T.theta + dth * h, 0.012, 1.6);
   if (!T.durmio && T.theta < 0.03 && T.w > 70) { T.durmio = true; if (T === tr) showToast('¡Se durmió!', 'perfecto'); }

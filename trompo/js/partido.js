@@ -13,19 +13,33 @@
 
 const RONDAS = 10;
 const PTS_PARTIDO = { tapitas: 50, segundos: 5, quino: 100, tumbado: 75, sacado: 50 };
-const RIVAL = {
-  name: 'Don Beto',
-  look: { shirt: 0x7a5a3a, pants: 0x3a3a48, cap: 0x2a2a2a, hair: 0x1f140c, trompo: trompoMatRival },   // su trompo: verde y amarillo
-  errDist: 0.05, errAim: 1.4 * DEG,   // su pulso (además del mismo error que tiene el jugador)
-  quino: 0.7,                          // si tu trompo está bailando, cuántas veces intenta pegarle
+// Los rivales de la compu (su trompo es verde y amarillo, para distinguirlo del tuyo):
+//  errDist / errAim: su pulso (además del mismo error que tiene el jugador)
+//  quino: si tu trompo está bailando, cuántas veces le tira encima (si no, a una tapita)
+//  tiron: probabilidad de tirón perfecto, bueno y a destiempo (lo que falta = sin tirón)
+//  baile: cómo baila su trompo (ladeo al caer, qué tan rápido se endereza, roce): ninguno se "duerme" como el tuyo
+const RIVALES = {
+  facil: { name: 'el Pato', nivel: 'Fácil',
+    look: { shirt: 0xf2c84b, pants: 0x2f6fd1, cap: 0xd52b1e, hair: 0x3b2414, trompo: trompoMatRival },
+    errDist: 0.09, errAim: 2.4 * DEG, quino: 0.3, tiron: [0.05, 0.2, 0.4],
+    baile: { ladeo: 0.38, endereza: 0.22, roce: 1.5 } },
+  normal: { name: 'Don Beto', nivel: 'Normal',
+    look: { shirt: 0x7a5a3a, pants: 0x3a3a48, cap: 0x2a2a2a, hair: 0x1f140c, trompo: trompoMatRival },
+    errDist: 0.05, errAim: 1.4 * DEG, quino: 0.7, tiron: [0.15, 0.3, 0.35],
+    baile: { ladeo: 0.3, endereza: 0.3, roce: 1.35 } },
+  dificil: { name: 'el Campeón', nivel: 'Difícil',
+    look: { shirt: 0x1a1a1a, pants: 0x3a3a3a, hair: 0x1f140c, hat: 'chupalla', trompo: trompoMatRival },
+    errDist: 0.035, errAim: 0.9 * DEG, quino: 0.9, tiron: [0.3, 0.4, 0.22],
+    baile: { ladeo: 0.2, endereza: 0.5, roce: 1.2 } },
 };
+let RIVAL = RIVALES.normal;   // el del partido en curso
 
 const match = {
   mode: 'practica',   // 'practica' o 'rival'
   fase: 'idle',       // 'aviso' (mensaje de la ronda) | 'tiros' | 'entre' | 'fin'
   ronda: 0, orden: null, t: 0, settle: 0,
   jugadorTiro: false, rivalTiro: false, rivalEn: null, rivalMuere: null,
-  zurdo: false, pts: null,
+  zurdo: false, pts: null, nivel: null,   // nivel: facil, normal o dificil (RIVALES)
 };
 let modoOpen = false;
 const statsVacias = () => ({ tapitas: 0, segundos: 0, quino: 0, tumbado: 0, sacado: 0 });
@@ -40,6 +54,7 @@ const rivalAnim = { swing: -1, fase: 1.7 };
 let rivalRig = null, rivalCarga = null;
 // Lo ubica en cualquier parte alrededor de la troya, a la misma distancia que tu mano, mirando al centro.
 // El jugador está hacia +z; el rival queda en la otra mitad o a los lados (a más de 70° de ti).
+// Se elige al empezar el partido y se queda ahí todas las rondas.
 function ubicarRival() {
   const ang = Math.PI / 2 + Math.PI + (Math.random() * 2 - 1) * 110 * DEG;
   const fx = -Math.cos(ang), fz = -Math.sin(ang);   // hacia el centro
@@ -75,9 +90,9 @@ function rivalLanza() {
   const d = Math.hypot(dx, dz) * (1 + (Math.random() * 2 - 1) * ERR_DIST) + gauss() * RIVAL.errDist;
   const yaw = Math.atan2(dx, -dz) + (Math.random() * 2 - 1) * ERR_AIM + gauss() * RIVAL.errAim;
   lanzarDesde(trR, HAND_R, yaw, d);
-  // Su tirón: casi siempre bueno, a veces perfecto, a veces malo
-  const r = Math.random();
-  trR.qFijo = r < 0.4 ? 1 : r < 0.78 ? 0.6 + Math.random() * 0.15 : 0.28;
+  // Su tirón, al azar como el de una persona (con los malos baila poco y ladeado, y a veces cae de lado)
+  const [pp, pb, pd] = RIVAL.tiron, r = Math.random();
+  trR.qFijo = r < pp ? 1 : r < pp + pb ? 0.55 + Math.random() * 0.2 : r < pp + pb + pd ? 0.25 + Math.random() * 0.08 : 0.12;
   rivalAnim.swing = 0; rivalCarga = null;
   match.rivalTiro = true;
 }
@@ -93,7 +108,7 @@ function openModo() {
 function closeModo() { modoOpen = false; modoEl.hidden = true; }
 modoEl.querySelectorAll('[data-modo]').forEach(b => b.addEventListener('click', () => {
   closeModo();
-  if (b.dataset.modo === 'practica') startPractice(); else startMatch();
+  if (b.dataset.modo === 'practica') startPractice(); else startMatch(b.dataset.modo);
 }));
 document.getElementById('modoVolver').addEventListener('click', closeModo);
 
@@ -104,15 +119,18 @@ function startPractice() {
   newRound();
   showMsg(startMsg());
 }
-function startMatch() {
+function startMatch(nivel = match.nivel || 'normal') {
   closeModo(); closeRanking();
-  match.mode = 'rival'; match.ronda = 0;
+  match.mode = 'rival'; match.ronda = 0; match.nivel = nivel;
+  RIVAL = RIVALES[nivel];
+  Object.assign(trR, RIVAL.baile);
   match.zurdo = Math.random() < 0.5;
   trR.s = match.zurdo ? -1 : 1;
   match.pts = { jugador: statsVacias(), rival: statsVacias() };
   retirar(tr); retirar(trR);
   if (!trompos.includes(trR)) trompos.push(trR);
   placeTapitas();
+  ubicarRival();   // un lugar al azar alrededor de la troya, el mismo para todo el partido
   ctl.charging = false; ctl.power = 0; ctl.aim = 0; ctl.aimIn = 0; ctl.ready = true; ctl.soltar = true;
   document.body.classList.add('partido');
   el('mName0').textContent = 'Tú';
@@ -124,7 +142,6 @@ function empezarRonda(extra = '') {
   match.orden = ['antes', 'despues', 'juntos'][Math.floor(Math.random() * 3)];
   match.fase = 'aviso'; match.t = 0; match.settle = 0;
   match.jugadorTiro = false; match.rivalTiro = false; match.rivalEn = null; match.rivalMuere = null;
-  ubicarRival();   // en cada ronda se para en otro lado
   showMsg(`Ronda ${match.ronda + 1} de ${RONDAS}${extra ? '<small>' + extra + '</small>' : ''}`);
 }
 // ¿Puedes tirar ahora? Una vez por ronda, cuando quieras
